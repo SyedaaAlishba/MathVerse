@@ -1,0 +1,38 @@
+.question-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.question-text__plain,
+.question-text__fallback {
+  white-space: pre-wrap;
+}
+
+.question-text__fallback {
+  font-family: inherit;
+}
+
+.question-text__math {
+  white-space: normal;
+  max-width: 100%;
+}
+
+.question-text__math--inline {
+  display: inline;
+}
+
+.question-text__math--inline .katex {
+  font-size: 1.05em;
+}
+
+.question-text__math--display {
+  display: block;
+  margin: 0.5em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+.question-text__math--display .katex-display {
+  margin: 0.25em 0;
+}

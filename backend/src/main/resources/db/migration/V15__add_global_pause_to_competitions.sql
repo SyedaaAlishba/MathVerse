@@ -1,0 +1,1 @@
+ALTER TABLE competitions ADD COLUMN global_paused BOOLEAN NOT NULL DEFAULT false;

@@ -1,0 +1,41 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    user: ${DB_MIGRATION_USERNAME}
+    password: ${DB_MIGRATION_PASSWORD}
+# For fresh databases, bootstrap roles before Flyway (V19 requires mathverse_app;
+# V31 requires mathverse_deletion).
+# Apply setup_application_role.sql only after migrations have created the tables.
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: ${SESSION_COOKIE_SAME_SITE:None}
+
+app:
+  # Used only by the dedicated permanent-competition-deletion transaction path.
+  deletion:
+    datasource:
+      url: ${DB_URL}
+      username: ${DB_DELETION_USERNAME}
+      password: ${DB_DELETION_PASSWORD}
+      driver-class-name: org.postgresql.Driver
+      hikari:
+        maximum-pool-size: 2
+        minimum-idle: 0
+  csv:
+    preview-signing-secret: ${APP_CSV_PREVIEW_SIGNING_SECRET}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}

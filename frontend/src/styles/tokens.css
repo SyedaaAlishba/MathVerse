@@ -1,0 +1,132 @@
+﻿/* MathVerse design tokens
+ * Source of truth: root DESIGN_SYSTEM.md
+ * Use only approved palette colors defined here.
+ */
+
+:root {
+  /* ============================================================
+   * Official palette (exact HEX values - do not replace)
+   * ============================================================ */
+  --color-bg: #080511;
+  --color-neutral-deep: #090916;
+  --color-text: #F9FAFE;
+  --color-purple-900: #3C249C;
+  --color-purple-700: #5424E4;
+  --color-purple-500: #6C3CFC;
+  --color-purple-400: #8424FC;
+  --color-purple-300: #9C24CC;
+  --color-lavender: #B9A4FF;
+  --color-accent-pink: #EC31CF;
+  --color-accent-orange: #FA9032;
+
+  /* RGB channels (for alpha compositions) */
+  --color-bg-rgb: 8, 5, 17;
+  --color-neutral-deep-rgb: 9, 9, 22;
+  --color-text-rgb: 249, 250, 254;
+  --color-purple-900-rgb: 60, 36, 156;
+  --color-purple-700-rgb: 84, 36, 228;
+  --color-purple-500-rgb: 108, 60, 252;
+  --color-purple-400-rgb: 132, 36, 252;
+  --color-purple-300-rgb: 156, 36, 204;
+  --color-lavender-rgb: 185, 164, 255;
+  --color-accent-pink-rgb: 236, 49, 207;
+  --color-accent-orange-rgb: 250, 144, 50;
+
+  /* ============================================================
+   * Semantic backgrounds & surfaces
+   * 70% neutral / deep-space usage anchors these values.
+   * ============================================================ */
+  --mv-bg-canvas: var(--color-bg);
+  --mv-bg-canvas-alt: var(--color-neutral-deep);
+  --mv-surface-0: var(--color-neutral-deep);
+  --mv-surface-1: rgba(var(--color-purple-900-rgb), 0.18); /* elevated surface (official palette only) */
+  --mv-surface-2: rgba(var(--color-purple-900-rgb), 0.28); /* higher surface (official palette only) */
+  --mv-surface-overlay: rgba(var(--color-bg-rgb), 0.72);
+  --mv-surface-glass: rgba(var(--color-neutral-deep-rgb), 0.60);
+
+  /* ============================================================
+   * Text
+   * ============================================================ */
+  --mv-text-primary: var(--color-text);
+  --mv-text-secondary: rgba(var(--color-text-rgb), 0.78);
+  --mv-text-muted: rgba(var(--color-text-rgb), 0.60);
+  --mv-text-disabled: rgba(var(--color-text-rgb), 0.38);
+  --mv-text-inverse: var(--color-bg);
+  --mv-text-accent: var(--color-lavender);
+  --mv-text-link: var(--color-lavender);
+  --mv-text-link-hover: var(--color-text);
+
+  /* ============================================================
+   * Borders
+   * ============================================================ */
+  --mv-border-subtle: rgba(var(--color-lavender-rgb), 0.14);
+  --mv-border-default: rgba(var(--color-lavender-rgb), 0.26);
+  --mv-border-strong: rgba(var(--color-lavender-rgb), 0.44);
+  --mv-border-focus: var(--color-purple-500);
+  --mv-border-accent: var(--color-accent-pink);
+
+  /* ============================================================
+   * Brand gradients (approved combinations only)
+   * ============================================================ */
+  --mv-gradient-primary: linear-gradient(135deg, var(--color-purple-700) 0%, var(--color-purple-400) 100%);
+  --mv-gradient-hero: linear-gradient(135deg, var(--color-purple-900) 0%, var(--color-purple-500) 50%, var(--color-accent-pink) 100%);
+  --mv-gradient-cta: linear-gradient(135deg, var(--color-purple-500) 0%, var(--color-accent-pink) 100%);
+  --mv-gradient-warm-accent: linear-gradient(135deg, var(--color-accent-pink) 0%, var(--color-accent-orange) 100%);
+  --mv-gradient-surface-glow: linear-gradient(180deg, rgba(var(--color-purple-700-rgb), 0.22) 0%, rgba(var(--color-bg-rgb), 0.00) 100%);
+
+  /* ============================================================
+   * Shadows & glows
+   * ============================================================ */
+  --mv-shadow-sm: 0 1px 2px rgba(var(--color-bg-rgb), 0.32);
+  --mv-shadow-md: 0 8px 24px rgba(var(--color-bg-rgb), 0.40);
+  --mv-shadow-lg: 0 16px 48px rgba(var(--color-bg-rgb), 0.52);
+  --mv-glow-purple: 0 0 24px rgba(var(--color-purple-500-rgb), 0.35);
+  --mv-glow-purple-strong: 0 0 40px rgba(var(--color-purple-400-rgb), 0.50);
+  --mv-glow-pink: 0 0 24px rgba(var(--color-accent-pink-rgb), 0.30);
+  --mv-glow-orange: 0 0 20px rgba(var(--color-accent-orange-rgb), 0.28);
+
+  /* ============================================================
+   * Spacing scale
+   * ============================================================ */
+  --mv-space-1: 0.25rem;  /* 4px */
+  --mv-space-2: 0.5rem;   /* 8px */
+  --mv-space-3: 0.75rem;  /* 12px */
+  --mv-space-4: 1rem;     /* 16px */
+  --mv-space-5: 1.25rem;  /* 20px */
+  --mv-space-6: 1.5rem;   /* 24px */
+  --mv-space-8: 2rem;     /* 32px */
+  --mv-space-10: 2.5rem;  /* 40px */
+  --mv-space-12: 3rem;    /* 48px */
+  --mv-space-16: 4rem;    /* 64px */
+
+  /* ============================================================
+   * Radii
+   * ============================================================ */
+  --mv-radius-sm: 4px;
+  --mv-radius-md: 8px;
+  --mv-radius-lg: 12px;
+  --mv-radius-xl: 16px;
+  --mv-radius-pill: 999px;
+
+  /* ============================================================
+   * Typography (families pending reference verification)
+   * ============================================================ */
+  --mv-font-display: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mv-font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mv-font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* ============================================================
+   * Motion (minimal; respect reduced-motion)
+   * ============================================================ */
+  --mv-duration-fast: 120ms;
+  --mv-duration-normal: 200ms;
+  --mv-duration-slow: 320ms;
+  --mv-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ============================================================
+   * Layout
+   * ============================================================ */
+  --mv-content-max: 1280px;
+  --mv-content-wide: 1440px;
+  --mv-focus-ring: 0 0 0 3px rgba(var(--color-purple-500-rgb), 0.45);
+}

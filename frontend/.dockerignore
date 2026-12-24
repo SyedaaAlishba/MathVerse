@@ -1,0 +1,36 @@
+# Environment & secrets (keep example templates)
+.env
+.env.*
+!.env.example
+!*.env.example
+!.env.*.example
+
+# Credentials / private keys
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Dependencies / build artifacts
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+
+# Logs / temp
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+tmp/
+temp/
+
+# IDE / OS noise
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

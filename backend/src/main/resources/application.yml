@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: mathverse-backend
+  # No implicit profile default. Select explicitly via SPRING_PROFILES_ACTIVE:
+  #   local: SPRING_PROFILES_ACTIVE=local (or IDE run configuration)
+  #   test:  SPRING_PROFILES_ACTIVE=test / @ActiveProfiles("test") in tests
+  #   prod:  SPRING_PROFILES_ACTIVE=prod in the deployment environment
+  jpa:
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: ${SESSION_TIMEOUT:30m}
+      cookie:
+        name: ${SESSION_COOKIE_NAME:MV_SESSION}
+        path: /
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:false}
+        same-site: ${SESSION_COOKIE_SAME_SITE:Lax}
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+# For fresh databases, bootstrap roles before Flyway (V19 requires mathverse_app;
+# V31 requires mathverse_deletion).
+# Apply setup_application_role.sql only after migrations have created the tables.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      show-components: never
+      group:
+        readiness:
+          include: readinessState,db
+        liveness:
+          include: livenessState
+  health:
+    db:
+      enabled: true
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}

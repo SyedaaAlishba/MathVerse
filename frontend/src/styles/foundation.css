@@ -1,0 +1,208 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--mv-bg-canvas);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--mv-bg-canvas);
+  color: var(--mv-text-primary);
+  font-family: var(--mv-font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+::selection {
+  color: var(--mv-text-primary);
+  background: rgba(var(--color-purple-500-rgb), 0.55);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--mv-focus-ring);
+}
+
+.mv-card {
+  border: 1px solid var(--mv-border-default);
+  border-radius: var(--mv-radius-xl);
+  background: var(--mv-surface-glass);
+  box-shadow: var(--mv-shadow-lg);
+  backdrop-filter: blur(16px);
+}
+
+.brand-logo {
+  display: block;
+  width: 128px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.mv-button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mv-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--mv-radius-md);
+  padding: 0 var(--mv-space-5);
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform var(--mv-duration-fast) var(--mv-ease-standard),
+    box-shadow var(--mv-duration-normal) var(--mv-ease-standard),
+    background-color var(--mv-duration-normal) var(--mv-ease-standard),
+    border-color var(--mv-duration-normal) var(--mv-ease-standard);
+}
+
+.mv-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.mv-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.mv-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.mv-button--primary {
+  background: var(--mv-gradient-primary);
+  color: var(--mv-text-primary);
+  box-shadow: var(--mv-shadow-sm);
+}
+
+.mv-button--primary:hover:not(:disabled) {
+  box-shadow: var(--mv-glow-purple);
+}
+
+.mv-button--secondary {
+  border-color: var(--mv-border-default);
+  background: var(--mv-surface-1);
+  color: var(--mv-text-primary);
+}
+
+.mv-button--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--mv-text-accent);
+}
+
+.mv-button--full {
+  width: 100%;
+}
+
+.mv-input-wrap {
+  display: grid;
+  gap: var(--mv-space-2);
+  width: 100%;
+}
+
+.mv-input-label {
+  color: var(--mv-text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mv-input {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--mv-border-default);
+  border-radius: var(--mv-radius-md);
+  padding: 0 var(--mv-space-4);
+  background: rgba(var(--color-neutral-deep-rgb), 0.88);
+  color: var(--mv-text-primary);
+  caret-color: var(--color-lavender);
+  transition: border-color var(--mv-duration-normal) var(--mv-ease-standard);
+}
+
+.mv-input::placeholder {
+  color: var(--mv-text-muted);
+  opacity: 1;
+}
+
+.mv-input:hover:not(:disabled) {
+  border-color: var(--mv-border-strong);
+}
+
+.mv-input[aria-invalid="true"] {
+  border-color: var(--mv-border-accent);
+}
+
+.mv-input:disabled {
+  color: var(--mv-text-disabled);
+  cursor: not-allowed;
+}
+
+.mv-field-message {
+  margin: 0;
+  color: var(--mv-text-muted);
+  font-size: 0.875rem;
+}
+
+.mv-field-message--error {
+  color: var(--color-accent-pink);
+}
+
+.mv-loading {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: var(--mv-space-3);
+  color: var(--mv-text-secondary);
+}
+
+.mv-loading__spinner {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border: 2px solid rgba(var(--color-lavender-rgb), 0.28);
+  border-top-color: var(--color-lavender);
+  border-radius: var(--mv-radius-pill);
+  animation: mv-spin 800ms linear infinite;
+}
+
+.mv-loading--compact .mv-loading__spinner {
+  width: 16px;
+  height: 16px;
+}
+
+@keyframes mv-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

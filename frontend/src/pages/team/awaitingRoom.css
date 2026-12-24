@@ -1,0 +1,1549 @@
+.team-room-shell {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 600px;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(0.9rem, 2.4vw, 2rem) clamp(1rem, 4vw, 3.5rem);
+  background:
+    radial-gradient(ellipse 52% 64% at 50% 49%, rgba(var(--color-purple-900-rgb), 0.3), transparent 76%),
+    radial-gradient(ellipse 72% 54% at 72% -12%, rgba(var(--color-purple-700-rgb), 0.34), transparent 70%),
+    radial-gradient(ellipse 60% 48% at -6% 106%, rgba(var(--color-purple-700-rgb), 0.24), transparent 68%),
+    var(--mv-bg-canvas);
+  color: var(--mv-text-primary);
+}
+
+.team-room-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: min(100%, 1440px);
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  gap: clamp(0.75rem, 1.5vh, 1.25rem);
+  margin: 0 auto;
+}
+
+.team-room-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 56px;
+  border-bottom: 1px solid rgba(var(--color-lavender-rgb), 0.18);
+  padding: 0 0 0.6rem;
+}
+
+.team-room-brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.team-room-brand .team-room-logo {
+  width: auto;
+  height: clamp(38px, 6vh, 58px);
+  flex: 0 0 auto;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 12px rgba(var(--color-purple-500-rgb), 0.25));
+}
+
+.team-room-brand__name {
+  color: var(--mv-text-primary);
+  font-family: var(--mv-font-display);
+  font-size: clamp(0.95rem, 1.8vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.team-room-session {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.team-room-session__label {
+  color: var(--mv-text-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.team-room-session__name {
+  max-width: min(42vw, 320px);
+  overflow: hidden;
+  color: var(--mv-text-primary);
+  font-size: clamp(0.78rem, 1.5vw, 0.95rem);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+.team-room-stage {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.75fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 3.5rem);
+  min-height: 0;
+}
+
+.team-room-scene-column {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  height: 100%;
+  min-height: 500px;
+  place-items: center;
+}
+
+.team-room-scene-heading {
+  position: absolute;
+  z-index: 3;
+  top: clamp(0.8rem, 4vh, 2.6rem);
+  left: clamp(0.2rem, 2.6vw, 2rem);
+  width: min(88%, 31rem);
+  pointer-events: none;
+}
+
+.team-room-scene-heading h1 {
+  max-width: 10ch;
+  margin: 0;
+  color: var(--mv-text-primary);
+  font-family: var(--mv-font-display);
+  font-size: clamp(2rem, 4.2vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+  text-shadow: 0 5px 28px rgba(var(--color-purple-500-rgb), 0.36);
+}
+
+.team-room-stage-label {
+  margin: 0 0 0.55rem;
+  color: var(--mv-text-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.team-room-scene-message {
+  max-width: 44ch;
+  margin: 0.75rem 0 0;
+  color: var(--mv-text-secondary);
+  font-size: clamp(0.84rem, 1.25vw, 1rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.team-room-scene-hint {
+  position: absolute;
+  z-index: 3;
+  bottom: clamp(0.35rem, 1.8vh, 1.1rem);
+  left: 50%;
+  margin: 0;
+  color: var(--mv-text-secondary);
+  font-size: 0.78rem;
+  letter-spacing: 0.025em;
+  text-align: center;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.team-room-scene-hint span {
+  padding: 0 0.28rem;
+  color: var(--color-accent-pink);
+}
+
+.team-room-math-drift {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.team-room-math-drift__symbol {
+  position: absolute;
+  color: rgba(var(--color-lavender-rgb), 0.66);
+  font-family: var(--mv-font-display);
+  font-size: clamp(1.05rem, 2.2vw, 1.7rem);
+  font-weight: 500;
+  text-shadow: 0 0 16px rgba(var(--color-purple-400-rgb), 0.6);
+  animation: math-drift 9s ease-in-out infinite alternate;
+}
+
+.team-room-math-drift__symbol--one {
+  top: 43%;
+  left: 7%;
+  animation-delay: -1s;
+}
+
+.team-room-math-drift__symbol--two {
+  top: 32%;
+  right: 7%;
+  animation-delay: -4s;
+}
+
+.team-room-math-drift__symbol--three {
+  right: 9%;
+  bottom: 23%;
+  animation-delay: -6s;
+}
+
+.team-room-math-drift__symbol--four {
+  bottom: 29%;
+  left: 12%;
+  animation-delay: -2.5s;
+}
+
+.team-room-planet {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: min(100%, 680px);
+  height: min(100%, 680px);
+  aspect-ratio: 1;
+  place-items: center;
+  transform: translateY(3%);
+}
+
+.team-room-planet__control {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.team-room-planet__control:active {
+  cursor: grabbing;
+}
+
+.team-room-planet__control:focus-visible {
+  outline: 2px solid var(--color-lavender);
+  outline-offset: 7px;
+}
+
+.team-room-planet__canvas {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+}
+
+.team-room-planet__glow {
+  position: absolute;
+  z-index: 0;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--color-purple-400-rgb), 0.24), transparent 66%);
+  filter: blur(28px);
+  pointer-events: none;
+  transition: opacity 900ms ease;
+  will-change: opacity;
+}
+
+.team-room-planet__glow::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--color-purple-400-rgb), 0.24), transparent 66%);
+  filter: blur(18px);
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+  transition: opacity 900ms ease;
+  will-change: opacity;
+}
+
+.team-room-planet--super-over .team-room-planet__glow {
+  background: radial-gradient(circle, rgba(var(--color-accent-pink-rgb), 0.26), transparent 66%);
+}
+
+.team-room-planet--super-over .team-room-planet__glow::after {
+  background: radial-gradient(circle, rgba(var(--color-accent-pink-rgb), 0.26), transparent 66%);
+}
+
+.team-room-planet__orbit {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: 116%;
+  height: 41%;
+  border: 1px solid rgba(var(--color-purple-300-rgb), 0.56);
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(var(--color-purple-400-rgb), 0.24);
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  animation: orbit-turn 34s linear infinite;
+}
+
+.team-room-planet__orbit--two {
+  width: 126%;
+  height: 34%;
+  border-color: rgba(var(--color-lavender-rgb), 0.25);
+  box-shadow: none;
+  transform: translate(-50%, -50%) rotate(18deg);
+  animation-direction: reverse;
+  animation-duration: 52s;
+}
+
+.team-room-planet--super-over .team-room-planet__orbit--one {
+  border-color: rgba(var(--color-accent-pink-rgb), 0.72);
+  box-shadow: 0 0 20px rgba(var(--color-accent-pink-rgb), 0.3);
+}
+
+.team-room-planet__moon {
+  position: absolute;
+  z-index: 3;
+  width: clamp(16px, 3vw, 28px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(var(--color-lavender-rgb), 0.58);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #b9a4ff, #5424e4 54%, #170d38 100%);
+  box-shadow: 0 0 18px rgba(var(--color-purple-400-rgb), 0.45);
+  pointer-events: none;
+  animation: moon-float 7s ease-in-out infinite alternate;
+}
+
+.team-room-planet__moon--one {
+  top: 35%;
+  right: 8%;
+}
+
+.team-room-planet__moon--two {
+  bottom: 26%;
+  left: 10%;
+  width: clamp(10px, 1.8vw, 18px);
+  animation-delay: -3.2s;
+}
+
+[data-stage="round-1"] .team-room-planet__orbit--one {
+  border-color: rgba(var(--color-purple-300-rgb), 0.4);
+}
+
+[data-stage="round-2"] .team-room-planet__orbit--one {
+  border-color: rgba(var(--color-purple-300-rgb), 0.55);
+  transform: translate(-50%, -50%) rotate(-31deg);
+}
+
+[data-stage="round-3"] .team-room-planet__orbit--one {
+  border-color: rgba(var(--color-purple-400-rgb), 0.65);
+  box-shadow: 0 0 18px rgba(var(--color-purple-400-rgb), 0.32);
+  transform: translate(-50%, -50%) rotate(-38deg);
+}
+
+[data-stage="round-4"] .team-room-planet__orbit--one {
+  border-color: rgba(var(--color-accent-pink-rgb), 0.52);
+  box-shadow: 0 0 18px rgba(var(--color-accent-pink-rgb), 0.2);
+  transform: translate(-50%, -50%) rotate(-46deg);
+}
+
+.team-room-status-panel {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 390px;
+  justify-self: end;
+  border: 1px solid rgba(var(--color-lavender-rgb), 0.3);
+  border-radius: 1.125rem;
+  padding: clamp(1rem, 2vw, 1.45rem);
+  background:
+    radial-gradient(ellipse 85% 70% at 100% 0%, rgba(var(--color-purple-700-rgb), 0.2), transparent 70%),
+    linear-gradient(145deg, rgba(var(--color-purple-900-rgb), 0.36), rgba(var(--color-neutral-deep-rgb), 0.94) 56%);
+  box-shadow:
+    0 18px 48px rgba(var(--color-bg-rgb), 0.54),
+    0 7px 22px rgba(var(--color-purple-900-rgb), 0.24),
+    inset 0 1px 0 rgba(var(--color-lavender-rgb), 0.12);
+  backdrop-filter: blur(14px);
+  animation: panel-arrive 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.team-room-panel-heading {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.team-room-panel-kicker {
+  margin: 0 0 0.35rem;
+  color: var(--mv-text-accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.team-room-panel-heading h2 {
+  max-width: 26ch;
+  margin: 0;
+  color: var(--mv-text-primary);
+  font-family: var(--mv-font-display);
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.team-status-pill {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 30px;
+  align-items: center;
+  gap: 0.48rem;
+  border: 1px solid rgba(var(--color-lavender-rgb), 0.3);
+  border-radius: 999px;
+  padding: 0.28rem 0.68rem;
+  background: rgba(var(--color-neutral-deep-rgb), 0.6);
+  color: var(--mv-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.team-status-pill__dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--color-lavender);
+  box-shadow: 0 0 8px rgba(var(--color-purple-400-rgb), 0.65);
+}
+
+.team-status-pill--positive {
+  border-color: rgba(var(--color-purple-400-rgb), 0.5);
+  color: var(--mv-text-primary);
+}
+
+.team-status-pill--positive .team-status-pill__dot {
+  background: var(--color-purple-400);
+}
+
+.team-status-pill--warning {
+  border-color: rgba(var(--color-accent-orange-rgb), 0.5);
+  color: var(--color-accent-orange);
+}
+
+.team-status-pill--warning .team-status-pill__dot {
+  background: var(--color-accent-orange);
+}
+
+.team-status-pill--blocked {
+  border-color: rgba(var(--color-accent-pink-rgb), 0.5);
+  color: var(--color-accent-pink);
+}
+
+.team-status-pill--blocked .team-status-pill__dot {
+  background: var(--color-accent-pink);
+}
+
+.team-status-pill--special {
+  border-color: rgba(var(--color-accent-pink-rgb), 0.56);
+  color: #f5c2f0;
+}
+
+.team-status-pill--special .team-status-pill__dot {
+  background: var(--color-accent-pink);
+  box-shadow: 0 0 10px rgba(var(--color-accent-pink-rgb), 0.9);
+}
+
+.team-room-details {
+  display: grid;
+  gap: 0;
+  margin: 1rem 0 0;
+}
+
+.team-room-details > div {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 0.42fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  border-top: 1px solid rgba(var(--color-lavender-rgb), 0.15);
+  padding: 0.66rem 0;
+}
+
+.team-room-details dt {
+  color: var(--mv-text-secondary);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.team-room-details dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--mv-text-primary);
+  font-size: 0.81rem;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.team-room-waiting {
+  margin: 0.4rem 0 0;
+  color: var(--mv-text-primary);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.team-room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.team-room-enter,
+.team-room-actions .team-room-enter {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.85rem;
+  padding: 0.65rem 0.95rem;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+
+.team-room-actions .team-room-enter {
+  margin-top: 0;
+}
+
+.team-room-connection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 0;
+  border: 1px solid rgba(var(--color-accent-orange-rgb), 0.4);
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  background: rgba(var(--color-neutral-deep-rgb), 0.88);
+  color: var(--mv-text-primary);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.team-room-connection .mv-button {
+  min-height: 34px;
+  flex: 0 0 auto;
+  padding: 0 0.7rem;
+  font-size: 0.75rem;
+}
+
+.team-room-briefing {
+  margin-top: 0.95rem;
+  border-top: 1px solid rgba(var(--color-lavender-rgb), 0.19);
+}
+
+.team-room-briefing summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--mv-text-primary);
+  cursor: pointer;
+  font-size: 0.87rem;
+  font-weight: 700;
+  list-style: none;
+}
+
+.team-room-briefing summary::-webkit-details-marker {
+  display: none;
+}
+
+.team-room-briefing summary > svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--color-lavender);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.team-room-briefing summary .team-room-briefing__chevron {
+  width: 17px;
+  height: 17px;
+  margin-left: auto;
+  transition: transform 180ms ease;
+}
+
+.team-room-briefing[open] summary .team-room-briefing__chevron {
+  transform: rotate(180deg);
+}
+
+.team-room-briefing summary:focus-visible {
+  border-radius: 0.35rem;
+  outline: 2px solid var(--mv-focus-ring);
+  outline-offset: 2px;
+}
+
+.team-room-briefing ul {
+  display: grid;
+  max-height: min(32vh, 270px);
+  gap: 0.58rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.1rem 0.35rem 0.2rem 1.05rem;
+  color: var(--mv-text-secondary);
+  list-style: none;
+  scrollbar-color: var(--color-purple-500) var(--color-neutral-deep);
+  scrollbar-width: thin;
+}
+
+.team-room-briefing li {
+  position: relative;
+  padding-left: 0.8rem;
+  font-size: 0.76rem;
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+
+.team-room-briefing li::before {
+  position: absolute;
+  top: 0.56em;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-lavender);
+  box-shadow: 0 0 8px rgba(var(--color-purple-500-rgb), 0.8);
+  content: "";
+}
+
+.team-room-briefing strong {
+  color: var(--mv-text-primary);
+  font-weight: 700;
+}
+
+.team-room-status-view {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+  overflow: hidden;
+  place-items: center;
+  padding: 1rem;
+  background:
+    radial-gradient(ellipse 70% 58% at 74% -16%, rgba(var(--color-purple-900-rgb), 0.5), transparent 64%),
+    var(--mv-bg-canvas);
+}
+
+.team-room-status-card.mv-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: min(100%, 460px);
+  justify-items: center;
+  gap: 1.25rem;
+  border: 1px solid rgba(var(--color-lavender-rgb), 0.22);
+  border-radius: 1.2rem;
+  padding: clamp(1.25rem, 4vh, 2rem);
+  background: rgba(var(--color-neutral-deep-rgb), 0.88);
+  text-align: center;
+  box-shadow: 0 18px 48px rgba(var(--color-bg-rgb), 0.45);
+  backdrop-filter: blur(14px);
+}
+
+.team-room-status-card .team-room-status-logo {
+  width: auto;
+  height: clamp(56px, 10vh, 96px);
+  object-fit: contain;
+}
+
+.team-room-status-card h1 {
+  margin: 0;
+  color: var(--mv-text-primary);
+  font-family: var(--mv-font-display);
+  font-size: 1.5rem;
+}
+
+.team-room-status-card p {
+  margin: 0;
+  color: var(--mv-text-secondary);
+  line-height: 1.5;
+}
+
+@keyframes panel-arrive {
+  from {
+    filter: blur(7px);
+    opacity: 0;
+    transform: translate3d(20px, 9px, 0) scale(0.985);
+  }
+
+  to {
+    filter: blur(0);
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes orbit-turn {
+  from {
+    rotate: 0deg;
+  }
+
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes moon-float {
+  from {
+    translate: 0 -7px;
+  }
+
+  to {
+    translate: 0 8px;
+  }
+}
+
+@keyframes math-drift {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 8px, 0) rotate(-8deg);
+  }
+
+  to {
+    opacity: 0.9;
+    transform: translate3d(6px, -10px, 0) rotate(8deg);
+  }
+}
+
+.team-room-planet-fallback {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.team-room-planet-loading {
+  width: min(100%, 680px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(185, 164, 255, 0.5), transparent 16%),
+    radial-gradient(circle at 50% 50%, rgba(108, 60, 252, 0.54), rgba(60, 36, 156, 0.3) 38%, transparent 68%);
+  filter: drop-shadow(0 0 30px rgba(var(--color-purple-500-rgb), 0.22));
+}
+
+.team-room-planet__control--fallback .team-room-planet-fallback {
+  opacity: 1;
+}
+
+.team-room-planet__canvas--fallback {
+  display: none;
+}
+
+.team-room-planet-fallback__halo {
+  position: absolute;
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--color-purple-400-rgb), 0.28), transparent 68%);
+  filter: blur(25px);
+}
+
+.team-room-planet-fallback__orb {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  width: 52%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid rgba(var(--color-lavender-rgb), 0.65);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 30% 23%, rgba(255, 255, 255, 0.56), transparent 10%),
+    radial-gradient(ellipse at 30% 25%, #bca3ff 0%, #6c3cfc 25%, #351261 62%, #140c2e 100%);
+  box-shadow:
+    inset -24px -20px 36px rgba(8, 5, 17, 0.75),
+    inset 12px 10px 22px rgba(185, 164, 255, 0.23),
+    0 0 54px rgba(var(--color-purple-400-rgb), 0.37);
+  transform: translate(-50%, -50%);
+  transition: opacity 380ms ease, scale 450ms ease;
+}
+
+.team-room-planet-fallback__land {
+  position: absolute;
+  display: block;
+  border-radius: 49% 51% 59% 41% / 49% 38% 62% 51%;
+  background: linear-gradient(135deg, rgba(185, 164, 255, 0.75), rgba(132, 36, 252, 0.17));
+  filter: blur(2px);
+}
+
+.team-room-planet-fallback__land--one {
+  top: 15%;
+  left: 13%;
+  width: 34%;
+  height: 21%;
+  transform: rotate(27deg);
+}
+
+.team-room-planet-fallback__land--two {
+  top: 41%;
+  right: 8%;
+  width: 38%;
+  height: 25%;
+  transform: rotate(-31deg);
+}
+
+.team-room-planet-fallback__land--three {
+  bottom: 12%;
+  left: 26%;
+  width: 28%;
+  height: 16%;
+  transform: rotate(12deg);
+}
+
+.team-room-planet-fallback__core {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  width: 27%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff9ec 0%,
+    #ffd08a 14%,
+    #fa9032 32%,
+    #ec31cf 54%,
+    #8424fc 76%,
+    rgba(60, 36, 156, 0) 100%
+  );
+  filter: blur(1.5px);
+  box-shadow:
+    0 0 22px rgba(250, 144, 50, 0.78),
+    0 0 48px rgba(132, 36, 252, 0.58);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  transition: opacity 300ms ease, transform 500ms ease;
+}
+
+.team-room-planet-fallback__crack {
+  position: absolute;
+  z-index: 3;
+  top: 19%;
+  left: 48%;
+  width: 2px;
+  height: 65%;
+  background: linear-gradient(180deg, transparent, #ffe3a6 18%, #fa9032 55%, transparent);
+  filter: drop-shadow(0 0 5px #fa9032);
+  opacity: 0;
+  transform: rotate(20deg);
+  transition: opacity 180ms ease;
+}
+
+.team-room-planet-fallback__crack--two {
+  top: 36%;
+  left: 30%;
+  height: 42%;
+  transform: rotate(-59deg);
+}
+
+.team-room-planet-fallback__symbols {
+  position: absolute;
+  z-index: 4;
+  top: 55%;
+  left: 50%;
+  width: 55%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+.team-room-planet-fallback__symbol {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  color: transparent;
+  font-family: "Cambria Math", "STIX Two Math", "Times New Roman", Georgia, serif;
+  font-size: clamp(1.5rem, 3.6vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(135deg, #fff6df 0%, #ffd08a 22%, #fa9032 46%, #ec31cf 68%, #8424fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 0.5px rgba(255, 243, 220, 0.55);
+  filter:
+    drop-shadow(0 0 7px rgba(250, 144, 50, 0.8))
+    drop-shadow(0 0 15px rgba(236, 49, 207, 0.55))
+    drop-shadow(0 0 24px rgba(132, 36, 252, 0.45));
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.18) rotate(calc(var(--r) * -0.4));
+  user-select: none;
+  will-change: transform, opacity;
+}
+
+.team-room-planet-fallback__symbol:nth-child(1) { --x: -104px; --y: -65px; --r: -25deg; --s: 0.92; }
+.team-room-planet-fallback__symbol:nth-child(2) { --x: 89px; --y: -91px; --r: 36deg; --s: 1.24; }
+.team-room-planet-fallback__symbol:nth-child(3) { --x: 126px; --y: 7px; --r: -48deg; --s: 0.78; }
+.team-room-planet-fallback__symbol:nth-child(4) { --x: 71px; --y: 99px; --r: 22deg; --s: 1.38; }
+.team-room-planet-fallback__symbol:nth-child(5) { --x: -109px; --y: 91px; --r: -34deg; --s: 0.96; }
+.team-room-planet-fallback__symbol:nth-child(6) { --x: -143px; --y: 4px; --r: 48deg; --s: 1.14; }
+.team-room-planet-fallback__symbol:nth-child(7) { --x: 8px; --y: -145px; --r: 12deg; --s: 0.84; }
+.team-room-planet-fallback__symbol:nth-child(8) { --x: 18px; --y: 148px; --r: -14deg; --s: 1.3; }
+.team-room-planet-fallback__symbol:nth-child(9) { --x: -51px; --y: -124px; --r: 30deg; --s: 0.9; }
+.team-room-planet-fallback__symbol:nth-child(10) { --x: 116px; --y: 53px; --r: -17deg; --s: 1.18; }
+
+.team-room-planet-fallback__astronaut {
+  position: absolute;
+  z-index: 5;
+  top: 19%;
+  left: 50%;
+  width: 29%;
+  max-width: 180px;
+  overflow: visible;
+  filter: drop-shadow(0 9px 16px rgba(8, 5, 17, 0.56));
+  transform: translateX(-50%);
+  animation: astronaut-idle 4.2s ease-in-out infinite;
+}
+
+.team-room-planet.is-exploding .team-room-planet__glow {
+  opacity: 0;
+}
+
+.team-room-planet.is-exploding .team-room-planet__glow::after {
+  opacity: 1;
+}
+
+.team-room-planet.is-exploding .team-room-planet-fallback__orb {
+  animation: planet-shake 420ms ease-in-out 2;
+}
+
+.team-room-planet.is-exploding .team-room-planet-fallback__crack {
+  opacity: 1;
+}
+
+.team-room-planet.is-exploding .team-room-planet-fallback__core {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.2);
+}
+
+.team-room-planet.is-exploding .team-room-planet-fallback__symbol {
+  opacity: 0.96;
+  filter:
+    drop-shadow(0 0 9px rgba(255, 208, 138, 0.95))
+    drop-shadow(0 0 20px rgba(250, 144, 50, 0.75))
+    drop-shadow(0 0 32px rgba(236, 49, 207, 0.55))
+    drop-shadow(0 0 44px rgba(132, 36, 252, 0.4));
+  transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r)) scale(var(--s, 1));
+  transition:
+    transform 780ms cubic-bezier(0.15, 0.8, 0.25, 1),
+    opacity 280ms ease;
+}
+
+.team-room-planet.is-exploding .team-room-planet-fallback__symbol:nth-child(2n) {
+  transition-delay: 80ms;
+}
+
+.team-room-planet.is-exploding .team-room-planet-fallback__orb {
+  opacity: 0.28;
+  scale: 0.9;
+}
+
+@keyframes astronaut-idle {
+  0%, 100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+@keyframes planet-shake {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -4px 1px; }
+  75% { translate: 4px -1px; }
+}
+
+@media (max-width: 900px) {
+  .team-room-shell {
+    padding-right: 1.25rem;
+    padding-left: 1.25rem;
+  }
+
+  .team-room-stage {
+    grid-template-columns: minmax(0, 1.25fr) minmax(270px, 0.82fr);
+    gap: 0.9rem;
+  }
+
+  .team-room-scene-column {
+    min-height: 460px;
+  }
+
+  .team-room-status-panel {
+    padding: 1rem;
+  }
+
+  .team-room-scene-heading h1 {
+    font-size: clamp(1.9rem, 5vw, 3.2rem);
+  }
+}
+
+@media (max-width: 680px) {
+  .team-room-shell {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0.75rem 1rem 1.25rem;
+  }
+
+  .team-room-content {
+    min-height: calc(100svh - 2rem);
+    gap: 0.65rem;
+  }
+
+  .team-room-header {
+    min-height: 46px;
+    padding-bottom: 0.45rem;
+  }
+
+  .team-room-brand {
+    gap: 0.45rem;
+  }
+
+  .team-room-brand .team-room-logo {
+    height: 37px;
+  }
+
+  .team-room-brand__name {
+    font-size: 0.9rem;
+  }
+
+  .team-room-session {
+    gap: 0.4rem;
+  }
+
+  .team-room-session__label {
+    font-size: 0.62rem;
+  }
+
+  .team-room-session__name {
+    max-width: 45vw;
+    font-size: 0.76rem;
+  }
+
+  .team-room-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+  }
+
+  .team-room-scene-column {
+    width: 100%;
+    height: clamp(360px, 55svh, 510px);
+    min-height: 360px;
+  }
+
+  .team-room-scene-heading {
+    top: 0.8rem;
+    left: 0.3rem;
+    width: 82%;
+  }
+
+  .team-room-scene-heading h1 {
+    max-width: 12ch;
+    font-size: clamp(1.8rem, 8vw, 2.7rem);
+  }
+
+  .team-room-scene-message {
+    max-width: 35ch;
+    margin-top: 0.45rem;
+    font-size: 0.82rem;
+  }
+
+  .team-room-planet {
+    width: min(100%, 510px);
+    max-height: 100%;
+    transform: translateY(5%);
+  }
+
+  .team-room-scene-hint {
+    bottom: 0.35rem;
+    font-size: 0.68rem;
+  }
+
+  .team-room-status-panel {
+    max-width: none;
+    justify-self: stretch;
+    border-radius: 1rem;
+    padding: 1rem;
+  }
+
+  .team-room-panel-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.5rem;
+  }
+
+  .team-room-panel-heading h2 {
+    font-size: 1.05rem;
+  }
+
+  .team-status-pill {
+    max-width: 45%;
+    min-height: 28px;
+    font-size: 0.66rem;
+  }
+
+  .team-room-details {
+    margin-top: 0.8rem;
+  }
+
+  .team-room-details > div {
+    grid-template-columns: minmax(4rem, 0.38fr) minmax(0, 1fr);
+    padding: 0.55rem 0;
+  }
+
+  .team-room-waiting {
+    margin-top: 0.25rem;
+    font-size: 0.8rem;
+  }
+
+  .team-room-briefing {
+    margin-top: 0.7rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .team-room-shell {
+    padding-right: 0.7rem;
+    padding-left: 0.7rem;
+  }
+
+  .team-room-brand__name {
+    display: none;
+  }
+
+  .team-room-scene-column {
+    height: 370px;
+  }
+
+  .team-room-scene-heading h1 {
+    font-size: 1.75rem;
+  }
+
+  .team-room-panel-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .team-status-pill {
+    max-width: 100%;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 681px) {
+  .team-room-shell {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .team-room-content {
+    min-height: calc(100svh - 2rem);
+    gap: 0.45rem;
+  }
+
+  .team-room-header {
+    min-height: 44px;
+  }
+
+  .team-room-brand .team-room-logo {
+    height: 40px;
+  }
+
+  .team-room-scene-column {
+    min-height: 410px;
+  }
+
+  .team-room-scene-heading {
+    top: 0.5rem;
+  }
+
+  .team-room-scene-heading h1 {
+    font-size: clamp(1.9rem, 3.6vw, 3rem);
+  }
+
+  .team-room-status-panel {
+    padding: 0.85rem;
+  }
+
+  .team-room-details {
+    margin-top: 0.65rem;
+  }
+
+  .team-room-details > div {
+    padding: 0.45rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-room-shell *,
+  .team-room-shell *::before,
+  .team-room-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.team-room-shell {
+  min-height: 100svh;
+  padding: clamp(0.65rem, 1.8vh, 1.25rem) clamp(1rem, 3.2vw, 3rem);
+}
+
+.team-room-content {
+  gap: clamp(0.45rem, 1.2vh, 0.9rem);
+}
+
+.team-room-explosion-canvas {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+}
+
+.team-room-header {
+  position: relative;
+  z-index: 5;
+  min-height: 48px;
+  padding-bottom: 0.4rem;
+}
+
+.team-room-connection {
+  position: relative;
+  z-index: 5;
+}
+
+.team-room-brand .team-room-logo {
+  height: clamp(34px, 5vh, 46px);
+}
+
+.team-room-stage {
+  grid-template-columns: minmax(0, 1fr) minmax(290px, min(31vw, 380px));
+  gap: clamp(1rem, 2.8vw, 2.5rem);
+}
+
+.team-room-scene-column {
+  min-height: 0;
+}
+
+.team-room-scene-heading {
+  top: clamp(0.5rem, 3vh, 1.75rem);
+  left: clamp(0.2rem, 1.8vw, 1.5rem);
+  width: min(64%, 29rem);
+}
+
+.team-room-scene-heading h1 {
+  font-size: clamp(2.2rem, 4vw, 4.1rem);
+}
+
+.team-room-planet,
+.team-room-planet-loading {
+  width: min(100%, 66vh, 620px);
+}
+
+.team-room-planet {
+  height: auto;
+  transform: translateY(2%);
+}
+
+.team-room-status-panel {
+  max-width: 380px;
+  padding: clamp(0.9rem, 1.4vw, 1.2rem);
+}
+
+.team-room-details {
+  margin-top: 0.8rem;
+}
+
+.team-room-details > div {
+  padding: 0.52rem 0;
+}
+
+.team-room-briefing {
+  margin-top: 0.65rem;
+}
+
+.team-room-scene-hint {
+  z-index: 3;
+  bottom: clamp(0.2rem, 1vh, 0.65rem);
+}
+
+.team-room-planet__control::before,
+.team-room-planet__control::after {
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+  will-change: transform, opacity;
+}
+
+.team-room-planet__control::before {
+  z-index: 4;
+  background:
+    repeating-conic-gradient(
+      from 12deg at 50% 50%,
+      transparent 0deg 24deg,
+      rgba(255, 156, 91, 0.9) 24.5deg 25deg,
+      rgba(255, 67, 174, 0.72) 25.5deg 26deg,
+      transparent 26.5deg 48deg
+    );
+  filter: drop-shadow(0 0 8px rgba(255, 112, 114, 0.85));
+  mask-image: radial-gradient(circle, transparent 0 18%, #000 29% 67%, transparent 78%);
+}
+
+.team-room-planet__control::after {
+  z-index: 5;
+  background: radial-gradient(
+    circle,
+    rgba(255, 247, 220, 0.92) 0%,
+    rgba(255, 135, 77, 0.76) 9%,
+    rgba(255, 67, 174, 0.38) 24%,
+    transparent 58%
+  );
+  mix-blend-mode: screen;
+}
+
+.team-room-planet.is-exploding .team-room-planet__control::before {
+  animation: supernova-fracture-light 3.8s ease-out both;
+}
+
+.team-room-planet.is-exploding .team-room-planet__control::after {
+  animation: supernova-core-flash 3.8s ease-out both;
+}
+
+.team-room-planet.is-exploding .team-room-planet__control:not(.team-room-planet__control--fallback) .team-room-planet-fallback {
+  opacity: 1;
+}
+
+.team-room-planet.is-exploding .team-room-planet__control:not(.team-room-planet__control--fallback) .team-room-planet-fallback__orb {
+  opacity: 0.12;
+}
+
+.team-room-planet.is-exploding .team-room-planet__control:not(.team-room-planet__control--fallback) .team-room-planet-fallback__astronaut {
+  opacity: 0;
+}
+
+@keyframes supernova-fracture-light {
+  0%, 12% { opacity: 0; transform: scale(0.82) rotate(0deg); }
+  38% { opacity: 0.92; transform: scale(1.02) rotate(9deg); }
+  72% { opacity: 0.58; transform: scale(1.12) rotate(20deg); }
+  100% { opacity: 0; transform: scale(1.2) rotate(32deg); }
+}
+
+@keyframes supernova-core-flash {
+  0%, 14% { opacity: 0; transform: scale(0.2); }
+  42% { opacity: 0.92; transform: scale(0.86); }
+  64% { opacity: 0.58; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-room-planet.is-exploding .team-room-planet__control::before {
+    animation: none !important;
+    opacity: 0.62 !important;
+    transform: scale(1.04);
+  }
+
+  .team-room-planet.is-exploding .team-room-planet__control::after {
+    animation: none !important;
+    opacity: 0.78 !important;
+    transform: scale(0.9);
+  }
+}
+
+@media (max-width: 900px) {
+  .team-room-shell {
+    height: auto;
+    min-height: 100svh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0.75rem clamp(1rem, 3vw, 2rem) 1.5rem;
+  }
+
+  .team-room-content {
+    min-height: calc(100svh - 2.25rem);
+  }
+
+  .team-room-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+
+  .team-room-scene-column {
+    width: 100%;
+    height: clamp(390px, 58svh, 560px);
+    min-height: 0;
+  }
+
+  .team-room-scene-heading {
+    top: 0.55rem;
+    left: 1%;
+    width: min(68%, 29rem);
+  }
+
+  .team-room-scene-heading h1 {
+    font-size: clamp(2rem, 5.5vw, 3.4rem);
+  }
+
+  .team-room-planet,
+  .team-room-planet-loading {
+    width: min(100%, 44svh, 400px);
+  }
+
+  .team-room-planet {
+    transform: translateY(17%);
+  }
+
+  .team-room-status-panel {
+    width: min(100%, 660px);
+    max-width: 660px;
+    justify-self: center;
+  }
+}
+
+@media (max-width: 680px) {
+  .team-room-shell {
+    padding: 0.65rem 0.85rem 1.1rem;
+  }
+
+  .team-room-content {
+    min-height: calc(100svh - 1.75rem);
+    gap: 0.55rem;
+  }
+
+  .team-room-header {
+    min-height: 44px;
+  }
+
+  .team-room-scene-column {
+    height: clamp(350px, 55svh, 465px);
+  }
+
+  .team-room-scene-heading {
+    top: 0.45rem;
+    left: 0;
+    width: 78%;
+  }
+
+  .team-room-scene-heading h1 {
+    font-size: clamp(1.8rem, 8vw, 2.6rem);
+  }
+
+  .team-room-scene-message {
+    max-width: 32ch;
+    font-size: 0.78rem;
+  }
+
+  .team-room-planet,
+  .team-room-planet-loading {
+    width: min(100%, 340px);
+  }
+
+  .team-room-planet {
+    transform: translateY(13%);
+  }
+
+  .team-room-scene-hint {
+    bottom: 0.15rem;
+    font-size: 0.66rem;
+  }
+
+  .team-room-status-panel {
+    padding: 0.9rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .team-room-scene-column {
+    height: 390px;
+  }
+
+  .team-room-scene-heading {
+    width: 84%;
+  }
+
+  .team-room-scene-heading h1 {
+    font-size: 1.72rem;
+  }
+
+  .team-room-planet,
+  .team-room-planet-loading {
+    width: min(100%, 280px);
+  }
+
+  .team-room-planet {
+    transform: translateY(18%);
+  }
+
+}
+
+@media (min-width: 901px) and (max-height: 700px) {
+  .team-room-shell {
+    height: auto;
+    min-height: 100svh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .team-room-content {
+    min-height: calc(100svh - 1.5rem);
+  }
+
+  .team-room-stage {
+    min-height: 560px;
+  }
+}

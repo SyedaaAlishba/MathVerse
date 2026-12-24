@@ -1,0 +1,37 @@
+spring:
+  datasource:
+    # Set DB_URL explicitly for the target database; do not rely on its local default.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/mathverse}
+    username: ${DB_USERNAME:mathverse_app}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    user: ${DB_MIGRATION_USERNAME:mathverse_user}
+    password: ${DB_MIGRATION_PASSWORD:}
+  # For fresh databases, run bootstrap_roles.sql before Flyway (V19 requires
+  # mathverse_app; V31 requires mathverse_deletion). Run setup_application_role.sql
+  # only after migrations.
+  application:
+
+app:
+  csv:
+    # Required. Set APP_CSV_PREVIEW_SIGNING_SECRET (>=32 chars, not a known
+    # development/placeholder value).
+    preview-signing-secret: ${APP_CSV_PREVIEW_SIGNING_SECRET}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  deletion:
+    datasource:
+      url: ${DB_URL:jdbc:postgresql://localhost:5432/mathverse}
+      username: mathverse_deletion
+      password: ${DB_DELETION_PASSWORD}
+      driver-class-name: org.postgresql.Driver
+      hikari:
+        maximum-pool-size: 2
+        minimum-idle: 0

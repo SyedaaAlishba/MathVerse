@@ -1,0 +1,2162 @@
+/* /* =========================================================================
+ * MathVerse login
+ * Left half: animated cosmic stage (nebula, stars, planets, astronaut)
+ * Right half: existing login card — position, dimensions and styling are
+ * intentionally untouched by the cosmic redesign.
+ * ========================================================================= */
+
+/* .login-shell {
+  position: relative;
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  isolation: isolate;
+  overflow: hidden;
+  place-items: center;
+  padding: clamp(0.75rem, 2.5vw, 2.5rem);
+  background:
+    radial-gradient(ellipse 72% 58% at 74% -16%, rgba(var(--color-purple-900-rgb), 0.50), transparent 64%),
+    radial-gradient(ellipse 62% 52% at -4% 106%, rgba(var(--color-purple-700-rgb), 0.30), transparent 66%),
+    radial-gradient(ellipse 52% 46% at 100% 78%, rgba(var(--color-purple-300-rgb), 0.18), transparent 70%),
+    var(--mv-bg-canvas);
+} */
+
+/* --------------------------------------------------------------- backdrop */
+/* 
+.login-cosmos {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.login-cosmos__nebula,
+.login-cosmos__streak,
+.login-cosmos__stars,
+.login-cosmos__sparkle,
+.login-cosmos__particle,
+.login-cosmos__comet,
+.login-cosmos__planet {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+} */
+
+/* .login-cosmos__nebula {
+  border-radius: 50%;
+}
+
+.login-cosmos__nebula--violet {
+  top: -22%;
+  left: 32%;
+  width: 58%;
+  height: 64%;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(var(--color-purple-500-rgb), 0.30),
+    rgba(var(--color-purple-700-rgb), 0.11) 46%,
+    transparent 72%
+  );
+  animation: login-nebula-drift 44s ease-in-out infinite alternate;
+} */
+/* 
+.login-cosmos__nebula--magenta {
+  top: 10%;
+  right: -16%;
+  width: 50%;
+  height: 58%;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(var(--color-purple-300-rgb), 0.22),
+    rgba(var(--color-purple-400-rgb), 0.08) 48%,
+    transparent 74%
+  );
+  animation: login-nebula-drift 56s ease-in-out infinite alternate-reverse;
+}
+
+.login-cosmos__nebula--ember {
+  bottom: -26%;
+  left: -14%;
+  width: 62%;
+  height: 62%;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(var(--color-purple-700-rgb), 0.26),
+    rgba(var(--color-purple-900-rgb), 0.12) 50%,
+    transparent 74%
+  );
+  animation: login-nebula-drift 62s ease-in-out infinite alternate;
+} */
+
+/* bright diagonal nebula filament, as in the reference */
+/* .login-cosmos__streak {
+  top: -8%;
+  left: 42%;
+  width: 44%;
+  height: 32%;
+  background: radial-gradient(
+    ellipse at 40% 50%,
+    rgba(var(--color-purple-400-rgb), 0.36),
+    rgba(var(--color-purple-500-rgb), 0.10) 44%,
+    transparent 70%
+  );
+  transform: rotate(-18deg);
+  animation: login-streak 22s ease-in-out infinite alternate;
+} */
+/* 
+.login-cosmos__stars {
+  inset: -8%;
+  background-repeat: repeat;
+  opacity: 0.9;
+  animation: login-twinkle 7s ease-in-out infinite;
+}
+
+.login-cosmos__stars--far {
+  background-image:
+    radial-gradient(1.4px 1.4px at 18% 24%, rgba(249, 250, 254, 0.95), transparent 100%),
+    radial-gradient(1.1px 1.1px at 62% 12%, rgba(185, 164, 255, 0.9), transparent 100%),
+    radial-gradient(1.6px 1.6px at 84% 46%, rgba(249, 250, 254, 0.75), transparent 100%),
+    radial-gradient(1.2px 1.2px at 34% 72%, rgba(185, 164, 255, 0.8), transparent 100%),
+    radial-gradient(1.3px 1.3px at 8% 88%, rgba(249, 250, 254, 0.65), transparent 100%);
+  background-size: 260px 240px, 340px 300px, 420px 380px, 300px 340px, 380px 280px;
+}
+
+.login-cosmos__stars--near {
+  background-image:
+    radial-gradient(2px 2px at 26% 36%, rgba(249, 250, 254, 0.95), transparent 100%),
+    radial-gradient(1.7px 1.7px at 71% 64%, rgba(185, 164, 255, 0.9), transparent 100%),
+    radial-gradient(2.2px 2.2px at 48% 84%, rgba(249, 250, 254, 0.7), transparent 100%),
+    radial-gradient(1.8px 1.8px at 92% 18%, rgba(249, 250, 254, 0.8), transparent 100%);
+  background-size: 460px 420px, 520px 480px, 600px 540px, 380px 440px;
+  opacity: 0.72;
+  animation-duration: 4.8s;
+  animation-delay: -2.2s;
+}
+
+.login-cosmos__sparkle {
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(249, 250, 254, 0.95) 0 12%, rgba(249, 250, 254, 0) 56%),
+    linear-gradient(to bottom, rgba(249, 250, 254, 0) 46%, rgba(249, 250, 254, 0.75) 50%, rgba(249, 250, 254, 0) 54%),
+    linear-gradient(to right, rgba(249, 250, 254, 0) 46%, rgba(249, 250, 254, 0.6) 50%, rgba(249, 250, 254, 0) 54%);
+  opacity: 0.8;
+  animation: login-sparkle var(--dur, 6s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.login-cosmos__particle {
+  left: var(--x);
+  top: var(--y);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(185, 164, 255, 0.95);
+  box-shadow: 0 0 8px rgba(var(--color-purple-500-rgb), 0.85);
+  opacity: 0;
+  animation: login-drift var(--dur, 26s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.login-cosmos__comet {
+  top: 58%;
+  left: 56%;
+  width: 190px;
+  height: 2px;
+  border-radius: var(--mv-radius-pill);
+  background: linear-gradient(
+    to left,
+    rgba(249, 250, 254, 0.95),
+    rgba(var(--color-accent-orange-rgb), 0.65) 38%,
+    transparent
+  );
+  transform: rotate(-26deg);
+  opacity: 0;
+  animation: login-comet 14s ease-in infinite;
+  animation-delay: 4s;
+} */
+
+/* planets: dark violet bodies, lit from the top-left, cratered and rim-lit */
+/* .login-cosmos__planet {
+  border-radius: 50%;
+  background-image:
+    radial-gradient(circle at 30% 62%, rgba(8, 5, 17, 0.62) 0 5.5%, transparent 6.5%),
+    radial-gradient(circle at 63% 76%, rgba(8, 5, 17, 0.55) 0 8%, transparent 9%),
+    radial-gradient(circle at 45% 41%, rgba(8, 5, 17, 0.5) 0 4.5%, transparent 5.5%),
+    radial-gradient(circle at 70% 34%, rgba(8, 5, 17, 0.44) 0 4%, transparent 5%),
+    radial-gradient(ellipse at 28.6% 60%, transparent 0 5.4%, rgba(185, 164, 255, 0.34) 5.4% 6.6%, transparent 6.8%),
+    radial-gradient(ellipse at 61.6% 74%, transparent 0 7.8%, rgba(185, 164, 255, 0.26) 7.8% 9%, transparent 9.2%),
+    radial-gradient(circle at 32% 22%, rgba(185, 164, 255, 0.45), transparent 24%),
+    radial-gradient(circle at 34% 26%, #5424E4 0%, #3C249C 34%, #090916 100%);
+  box-shadow:
+    0 0 60px rgba(var(--color-purple-500-rgb), 0.16),
+    inset -46px -60px 150px rgba(8, 5, 17, 0.92);
+} */
+/* 
+.login-cosmos__planet--horizon {
+  bottom: -22vw;
+  left: -16vw;
+  width: 46vw;
+  height: 46vw;
+  min-width: 440px;
+  min-height: 440px;
+}
+
+.login-cosmos__planet--moon {
+  bottom: -7vw;
+  left: 40%;
+  width: 17vw;
+  height: 17vw;
+  min-width: 150px;
+  min-height: 150px;
+  opacity: 0.92;
+}
+
+.login-cosmos__planet--left {
+  top: 44%;
+  left: -7vw;
+  width: 15vw;
+  height: 15vw;
+  min-width: 130px;
+  min-height: 130px;
+  opacity: 0.9;
+}
+
+.login-cosmos__planet--top-right {
+  top: -9vw;
+  right: -7vw;
+  width: 24vw;
+  height: 24vw;
+  min-width: 200px;
+  min-height: 200px;
+  opacity: 0.7;
+}
+
+.login-cosmos__planet--bottom-right {
+  right: -8vw;
+  bottom: -16vw;
+  width: 34vw;
+  height: 34vw;
+  min-width: 260px;
+  min-height: 260px;
+  opacity: 0.78;
+} */
+
+/* ----------------------------------------------------------------- layout */
+
+/* .login-layout {
+  display: grid;
+  width: min(100%, 1040px);
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.82fr);
+  align-items: center;
+  gap: clamp(2rem, 7vw, 6rem);
+} */
+
+/* ------------------------------------------------- left cosmic brand area */
+
+/* .login-brand {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--mv-space-5);
+  padding: var(--mv-space-4) 0;
+}
+
+.login-brand__logo {
+  width: clamp(120px, 14vw, 184px);
+  height: auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: login-rise 700ms var(--mv-ease-standard) both;
+}
+
+.login-brand__copy {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  animation: login-rise 700ms 120ms var(--mv-ease-standard) both;
+}
+
+.login-brand__title {
+  margin: 0;
+  background-image: linear-gradient(180deg, #F9FAFE 0%, #B9A4FF 52%, #8424FC 100%);
+  background-clip: text;
+  color: transparent;
+  font-family: var(--mv-font-display);
+  font-size: clamp(2.6rem, 5vw, 4.2rem);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 22px rgba(var(--color-purple-500-rgb), 0.55))
+    drop-shadow(0 0 52px rgba(var(--color-purple-400-rgb), 0.35));
+}
+
+.login-brand__tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mv-space-3);
+  margin: var(--mv-space-3) 0 0;
+  color: var(--color-lavender);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.login-brand__tagline::before,
+.login-brand__tagline::after {
+  content: "";
+  width: clamp(26px, 5vw, 60px);
+  height: 1px;
+  flex: 0 0 auto;
+  background: linear-gradient(90deg, transparent, rgba(var(--color-lavender-rgb), 0.9));
+}
+
+.login-brand__tagline::after {
+  background: linear-gradient(90deg, rgba(var(--color-lavender-rgb), 0.9), transparent);
+}
+
+.login-brand__tagline + .login-brand__hook {
+  margin-top: var(--mv-space-4);
+}
+
+.login-brand__hook {
+  margin: var(--mv-space-2) 0 0;
+  color: rgba(var(--color-text-rgb), 0.84);
+  font-size: clamp(0.9375rem, 1.1vw, 1.0625rem);
+  font-style: italic;
+  line-height: 1.55;
+  text-shadow: 0 1px 16px rgba(var(--color-bg-rgb), 0.95);
+} */
+
+/* astronaut stage + floating math glyphs */
+/* .login-brand__stage {
+  position: relative;
+  width: 112%;
+  height: clamp(260px, 46dvh, 460px);
+  margin-top: var(--mv-space-1);
+  margin-left: -4%;
+  animation: login-rise 700ms 240ms var(--mv-ease-standard) both;
+}
+
+.login-brand__glyph {
+  position: absolute;
+  color: var(--color-lavender);
+  font-family: var(--mv-font-display);
+  font-size: clamp(1.5rem, 2.4vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.88;
+  text-shadow: 0 0 18px rgba(var(--color-purple-500-rgb), 0.8);
+  animation: login-glyph-float var(--glyph-dur, 8s) ease-in-out infinite;
+  animation-delay: var(--glyph-delay, 0s);
+}
+
+.login-brand__glyph--pi {
+  top: 4%;
+  left: 2%;
+  --glyph-dur: 9s;
+  --glyph-delay: -1s;
+}
+
+.login-brand__glyph--plus {
+  top: -8%;
+  left: 36%;
+  color: var(--color-accent-orange);
+  font-size: clamp(1.2rem, 1.8vw, 1.8rem);
+  --glyph-dur: 7.5s;
+  --glyph-delay: -3s;
+}
+
+.login-brand__glyph--integral {
+  top: 14%;
+  right: 6%;
+  color: var(--color-purple-400);
+  --glyph-dur: 10s;
+  --glyph-delay: -5s;
+}
+
+.login-brand__glyph--wave {
+  top: 52%;
+  right: 2%;
+  color: var(--color-accent-pink);
+  --glyph-dur: 8.5s;
+  --glyph-delay: -2s;
+} */
+
+/* .login-brand__glyph--percent {
+  bottom: 4%;
+  left: 6%;
+  font-size: clamp(1.1rem, 1.6vw, 1.6rem);
+  --glyph-dur: 11s;
+  --glyph-delay: -6s;
+}
+
+.login-astro {
+  position: absolute;
+  inset: 0;
+  animation: login-astro-float 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.login-astro__trail-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+} */
+/* 
+.login-astro__img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.12);
+  transform-origin: center 48%;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 0 32px rgba(var(--color-purple-500-rgb), 0.45));
+}
+
+.login-astro__trail {
+  animation: login-trail-pulse 6s ease-in-out infinite;
+}
+
+.login-astro__trail-glow {
+  filter: blur(14px);
+  opacity: 0.75;
+}
+
+.login-astro__trail-flow {
+  animation: login-trail-flow 3.6s linear infinite;
+} */
+
+/* ------------------------------------------------------- login card (kept) */
+
+/* .login-card {
+  width: 100%;
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.login-card__heading {
+  margin-bottom: var(--mv-space-6);
+}
+
+.login-card__title {
+  margin: 0;
+  font-family: var(--mv-font-display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+} */
+
+/* .login-card__subtitle {
+  margin: var(--mv-space-2) 0 0;
+  color: var(--mv-text-secondary);
+}
+
+.login-form {
+  display: grid;
+  gap: var(--mv-space-5);
+}
+
+.login-account-type {
+  display: grid;
+  gap: var(--mv-space-2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.login-account-type__legend {
+  margin-bottom: var(--mv-space-2);
+  color: var(--mv-text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.login-account-type__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mv-space-3);
+}
+
+.login-choice {
+  display: grid;
+  min-height: 48px;
+  align-content: center;
+  border: 1px solid var(--mv-border-default);
+  border-radius: var(--mv-radius-md);
+  padding: 0 var(--mv-space-3);
+  background: rgba(var(--color-neutral-deep-rgb), 0.64);
+  color: var(--mv-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--mv-duration-normal) var(--mv-ease-standard),
+    background-color var(--mv-duration-normal) var(--mv-ease-standard),
+    color var(--mv-duration-normal) var(--mv-ease-standard);
+}
+
+.login-choice:hover {
+  border-color: var(--mv-border-strong);
+}
+
+.login-choice[aria-pressed="true"] {
+  border-color: var(--mv-border-focus);
+  background: rgba(var(--color-purple-700-rgb), 0.2);
+  color: var(--mv-text-primary);
+  box-shadow: inset 0 0 0 1px rgba(var(--color-purple-500-rgb), 0.22);
+}
+
+.login-password-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mv-space-2);
+}
+
+.login-password-toggle {
+  min-height: 44px;
+  border: 0;
+  padding: 0 var(--mv-space-2);
+  background: transparent;
+  color: var(--mv-text-link);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-password-toggle:hover {
+  color: var(--mv-text-link-hover);
+  text-decoration: underline;
+}
+
+.login-feedback {
+  border: 1px solid var(--mv-border-accent);
+  border-radius: var(--mv-radius-md);
+  padding: var(--mv-space-3) var(--mv-space-4);
+  background: rgba(var(--color-accent-pink-rgb), 0.08);
+  color: var(--mv-text-primary);
+  font-size: 0.875rem;
+}
+
+.login-session-note {
+  margin: 0;
+  color: var(--mv-text-secondary);
+  font-size: 0.875rem;
+}
+
+.login-status-view {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: var(--mv-space-6);
+  background: var(--mv-bg-canvas);
+}
+
+.login-status-card {
+  display: grid;
+  width: min(100%, 420px);
+  justify-items: center;
+  gap: var(--mv-space-5);
+  padding: var(--mv-space-8);
+  text-align: center;
+}
+
+.login-status-card h1 {
+  margin: 0;
+  font-family: var(--mv-font-display);
+  font-size: 1.5rem;
+}
+
+.login-status-card p {
+  margin: 0;
+  color: var(--mv-text-secondary);
+} */
+
+/* ------------------------------------------------------------- responsive */
+/* 
+@media (max-height: 760px) and (min-width: 761px) {
+  .login-brand {
+    gap: var(--mv-space-3);
+    padding: 0;
+  }
+
+  .login-brand__stage {
+    height: clamp(200px, 38dvh, 340px);
+  }
+
+  .login-card {
+    padding: clamp(1rem, 2.5dvh, 1.5rem);
+  }
+
+  .login-card__heading {
+    margin-bottom: var(--mv-space-4);
+  }
+
+  .login-form {
+    gap: var(--mv-space-3);
+  }
+}
+
+@media (max-width: 760px) {
+  .login-shell {
+    place-items: center;
+    padding: clamp(0.625rem, 2.5dvh, 1.25rem) clamp(0.75rem, 4vw, 1.25rem);
+  }
+
+  .login-layout {
+    width: min(100%, 460px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(0.5rem, 1.8dvh, 1rem);
+  }
+
+  .login-brand {
+    justify-items: center;
+    gap: clamp(0.35rem, 1.2dvh, 0.75rem);
+    padding: 0;
+    text-align: center;
+  }
+
+  .login-brand__logo {
+    width: clamp(96px, 24vw, 132px);
+  }
+
+  .login-brand__title {
+    font-size: clamp(1.85rem, 6.5vw, 2.5rem);
+  }
+
+  .login-brand__copy {
+    max-width: 26rem;
+  }
+
+  .login-brand__tagline {
+    justify-content: center;
+    margin-top: 0.25rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+  }
+
+  .login-brand__stage {
+    width: 100%;
+    height: clamp(120px, 20dvh, 175px);
+    margin-top: 0;
+    margin-left: 0;
+  }
+
+  .login-card {
+    padding: clamp(0.875rem, 2.5dvh, 1.25rem);
+  }
+
+  .login-card__heading {
+    margin-bottom: clamp(0.5rem, 1.5dvh, 0.875rem);
+  }
+
+  .login-card__title {
+    font-size: 1.35rem;
+  }
+
+  .login-form {
+    gap: clamp(0.5rem, 1.5dvh, 0.875rem);
+  }
+
+  .login-choice {
+    min-height: 40px;
+  }
+
+  .login-cosmos__planet--top-right,
+  .login-cosmos__planet--bottom-right {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 420px) {
+  .login-shell {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .login-card {
+    padding: 0.875rem;
+  }
+
+  .login-brand__stage {
+    height: clamp(76px, 14dvh, 120px);
+  }
+} */
+
+/* ------------------------------------------------------------ animations */
+/* 
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-twinkle {
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes login-sparkle {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes login-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(38px, -64px, 0);
+  }
+  88% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(92px, -138px, 0);
+  }
+}
+
+@keyframes login-nebula-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes login-streak {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes login-comet {
+  0% {
+    opacity: 0;
+    transform: rotate(-26deg) translateX(0);
+  }
+  5% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 0;
+    transform: rotate(-26deg) translateX(-340px);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-26deg) translateX(-340px);
+  }
+}
+
+@keyframes login-astro-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -16px, 0) rotate(1.6deg);
+  }
+}
+
+@keyframes login-trail-flow {
+  to {
+    stroke-dashoffset: -346;
+  }
+}
+
+@keyframes login-trail-pulse {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes login-glyph-float {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(6px, -14px, 0);
+  }
+}
+
+@keyframes login-planet-rotate {
+  from {
+    background-position-x: 0%;
+  }
+  to {
+    background-position-x: 200%;
+  }
+} */
+
+/* ------------------------------------------------------- reduced motion */
+
+/* @media (prefers-reduced-motion: reduce) {
+  .login-cosmos__nebula,
+  .login-cosmos__streak,
+  .login-cosmos__stars,
+  .login-cosmos__sparkle,
+  .login-cosmos__particle,
+  .login-cosmos__comet,
+  .login-astro,
+  .login-astro__trail,
+  .login-astro__trail-flow,
+  .login-brand__glyph,
+  .login-brand__logo,
+  .login-brand__copy,
+  .login-brand__stage {
+    animation: none !important;
+  }
+} */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* =========================================================================
+ * MathVerse login
+ * Left half: animated cosmic stage (nebula, stars, planets, astronaut)
+ * Right half: existing login card — position, dimensions and styling are
+ * intentionally untouched by the cosmic redesign.
+ * ========================================================================= */
+
+.login-shell {
+  position: relative;
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  isolation: isolate;
+  overflow: hidden;
+  place-items: center;
+  padding: clamp(0.75rem, 2.5vw, 2.5rem);
+  background:
+    radial-gradient(ellipse 72% 58% at 74% -16%, rgba(var(--color-purple-900-rgb), 0.50), transparent 64%),
+    radial-gradient(ellipse 62% 52% at -4% 106%, rgba(var(--color-purple-700-rgb), 0.30), transparent 66%),
+    radial-gradient(ellipse 52% 46% at 100% 78%, rgba(var(--color-purple-300-rgb), 0.18), transparent 70%),
+    var(--mv-bg-canvas);
+}
+
+/* --------------------------------------------------------------- backdrop */
+
+.login-cosmos {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.login-cosmos__nebula,
+.login-cosmos__streak,
+.login-cosmos__stars,
+.login-cosmos__sparkle,
+.login-cosmos__particle,
+.login-cosmos__comet,
+.login-cosmos__planet {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.login-cosmos__nebula {
+  border-radius: 50%;
+}
+
+.login-cosmos__nebula--violet {
+  top: -22%;
+  left: 32%;
+  width: 58%;
+  height: 64%;
+  background: radial-gradient(ellipse at 50% 50%,
+      rgba(var(--color-purple-500-rgb), 0.30),
+      rgba(var(--color-purple-700-rgb), 0.11) 46%,
+      transparent 72%);
+  animation: login-nebula-drift 44s ease-in-out infinite alternate;
+}
+
+.login-cosmos__nebula--magenta {
+  top: 10%;
+  right: -16%;
+  width: 50%;
+  height: 58%;
+  background: radial-gradient(ellipse at 50% 50%,
+      rgba(var(--color-purple-300-rgb), 0.22),
+      rgba(var(--color-purple-400-rgb), 0.08) 48%,
+      transparent 74%);
+  animation: login-nebula-drift 56s ease-in-out infinite alternate-reverse;
+}
+
+.login-cosmos__nebula--ember {
+  bottom: -26%;
+  left: -14%;
+  width: 62%;
+  height: 62%;
+  background: radial-gradient(ellipse at 50% 50%,
+      rgba(var(--color-purple-700-rgb), 0.26),
+      rgba(var(--color-purple-900-rgb), 0.12) 50%,
+      transparent 74%);
+  animation: login-nebula-drift 62s ease-in-out infinite alternate;
+}
+
+/* bright diagonal nebula filament, as in the reference */
+.login-cosmos__streak {
+  top: -8%;
+  left: 42%;
+  width: 44%;
+  height: 32%;
+  background: radial-gradient(ellipse at 40% 50%,
+      rgba(var(--color-purple-400-rgb), 0.36),
+      rgba(var(--color-purple-500-rgb), 0.10) 44%,
+      transparent 70%);
+  transform: rotate(-18deg);
+  animation: login-streak 22s ease-in-out infinite alternate;
+}
+
+.login-cosmos__stars {
+  inset: -8%;
+  background-repeat: repeat;
+  opacity: 0.9;
+  animation: login-twinkle 7s ease-in-out infinite;
+}
+
+.login-cosmos__stars--far {
+  background-image:
+    radial-gradient(1.4px 1.4px at 18% 24%, rgba(249, 250, 254, 0.95), transparent 100%),
+    radial-gradient(1.1px 1.1px at 62% 12%, rgba(185, 164, 255, 0.9), transparent 100%),
+    radial-gradient(1.6px 1.6px at 84% 46%, rgba(249, 250, 254, 0.75), transparent 100%),
+    radial-gradient(1.2px 1.2px at 34% 72%, rgba(185, 164, 255, 0.8), transparent 100%),
+    radial-gradient(1.3px 1.3px at 8% 88%, rgba(249, 250, 254, 0.65), transparent 100%);
+  background-size: 260px 240px, 340px 300px, 420px 380px, 300px 340px, 380px 280px;
+}
+
+.login-cosmos__stars--near {
+  background-image:
+    radial-gradient(2px 2px at 26% 36%, rgba(249, 250, 254, 0.95), transparent 100%),
+    radial-gradient(1.7px 1.7px at 71% 64%, rgba(185, 164, 255, 0.9), transparent 100%),
+    radial-gradient(2.2px 2.2px at 48% 84%, rgba(249, 250, 254, 0.7), transparent 100%),
+    radial-gradient(1.8px 1.8px at 92% 18%, rgba(249, 250, 254, 0.8), transparent 100%);
+  background-size: 460px 420px, 520px 480px, 600px 540px, 380px 440px;
+  opacity: 0.72;
+  animation-duration: 4.8s;
+  animation-delay: -2.2s;
+}
+
+.login-cosmos__sparkle {
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(249, 250, 254, 0.95) 0 12%, rgba(249, 250, 254, 0) 56%),
+    linear-gradient(to bottom, rgba(249, 250, 254, 0) 46%, rgba(249, 250, 254, 0.75) 50%, rgba(249, 250, 254, 0) 54%),
+    linear-gradient(to right, rgba(249, 250, 254, 0) 46%, rgba(249, 250, 254, 0.6) 50%, rgba(249, 250, 254, 0) 54%);
+  opacity: 0.8;
+  animation: login-sparkle var(--dur, 6s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.login-cosmos__particle {
+  left: var(--x);
+  top: var(--y);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(185, 164, 255, 0.95);
+  box-shadow: 0 0 8px rgba(var(--color-purple-500-rgb), 0.85);
+  opacity: 0;
+  animation: login-drift var(--dur, 26s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.login-cosmos__comet {
+  top: 58%;
+  left: 56%;
+  width: 190px;
+  height: 2px;
+  border-radius: var(--mv-radius-pill);
+  background: linear-gradient(to left,
+      rgba(249, 250, 254, 0.95),
+      rgba(var(--color-accent-orange-rgb), 0.65) 38%,
+      transparent);
+  transform: rotate(-26deg);
+  opacity: 0;
+  animation: login-comet 14s ease-in infinite;
+  animation-delay: 4s;
+}
+
+/* planets: cratered purple moons like the reference artwork.
+ * Fully CSS-built: lit sphere, craters with rim light, terrain mottling,
+ * a surface layer that rotates, atmosphere glow and a slow orbital bob. */
+.login-cosmos__planet {
+  --rot-dur: 110s;
+  --bob-dur: 18s;
+  --bob-delay: 0s;
+  --lit: 30% 26%;
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at var(--lit),
+      rgba(var(--color-lavender-rgb), 0.95) 0%,
+      rgba(var(--color-purple-300-rgb), 0.92) 16%,
+      rgba(var(--color-purple-500-rgb), 1) 40%,
+      rgba(var(--color-purple-700-rgb), 1) 64%,
+      rgba(var(--color-purple-900-rgb), 1) 100%);
+  box-shadow:
+    0 0 0 1px rgba(var(--color-lavender-rgb), 0.18),
+    0 0 46px rgba(var(--color-purple-500-rgb), 0.45),
+    0 0 110px rgba(var(--color-purple-400-rgb), 0.24),
+    inset 10px 10px 34px rgba(var(--color-lavender-rgb), 0.38),
+    inset -30px -40px 80px rgba(var(--color-purple-900-rgb), 0.85);
+  animation: login-planet-bob var(--bob-dur) ease-in-out var(--bob-delay) infinite alternate;
+}
+
+/* rotating surface: two identical tiles side by side, slid by exactly one tile */
+.login-cosmos__planet::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  background-image:
+    radial-gradient(ellipse 11.18% 11.18% at 22.7% 32.7%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 13% 13% at 24% 34%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 13.76% 13.76% at 64.4% 60.4%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 16% 16% at 66% 62%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 6.88% 6.88% at 45.2% 17.2%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 8% 8% at 46% 18%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 8.6% 8.6% at 79.0% 27.0%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 10% 10% at 80% 28%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 7.74% 7.74% at 13.1% 71.1%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 9% 9% at 14% 72%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 6.02% 6.02% at 37.3% 79.3%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 7% 7% at 38% 80%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 4.3% 4.3% at 57.5% 39.5%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 5% 5% at 58% 40%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 6.88% 6.88% at 85.2% 77.2%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 8% 8% at 86% 78%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 3.44% 3.44% at 51.6% 71.6%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 4% 4% at 52% 72%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 3.44% 3.44% at 31.6% 55.6%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 4% 4% at 32% 56%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 4.3% 4.3% at 71.5% 13.5%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 5% 5% at 72% 14%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 4.3% 4.3% at 7.5% 39.5%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 5% 5% at 8% 40%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 4.3% 4.3% at 91.5% 49.5%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 5% 5% at 92% 50%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 2.58% 2.58% at 47.7% 51.7%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 3% 3% at 48% 52%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 5.16% 5.16% at 59.4% 87.4%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 6% 6% at 60% 88%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 3.44% 3.44% at 19.6% 89.6%, rgba(var(--color-purple-900-rgb), 0.66) 0, rgba(var(--color-purple-900-rgb), 0.54) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 4% 4% at 20% 90%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.62) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 30% 22% at 35% 45%, rgba(var(--color-lavender-rgb), 0.18), transparent 100%),
+    radial-gradient(ellipse 24% 30% at 74% 30%, rgba(var(--color-purple-900-rgb), 0.34), transparent 100%),
+    radial-gradient(ellipse 28% 18% at 55% 82%, rgba(var(--color-purple-300-rgb), 0.24), transparent 100%),
+    radial-gradient(ellipse 22% 26% at 10% 20%, rgba(var(--color-purple-900-rgb), 0.28), transparent 100%);
+  background-repeat: repeat-x;
+  background-size: 50% 100%;
+  animation: login-planet-surface var(--rot-dur) linear infinite;
+  pointer-events: none;
+}
+
+/* spherical shading toward the limb + bright atmospheric rim */
+.login-cosmos__planet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at var(--lit),
+      transparent 0%,
+      transparent 46%,
+      rgba(var(--color-purple-900-rgb), 0.50) 78%,
+      rgba(8, 5, 17, 0.88) 100%);
+  box-shadow:
+    inset 0 0 18px rgba(var(--color-purple-400-rgb), 0.45),
+    inset 0 0 2px rgba(var(--color-lavender-rgb), 0.65);
+  pointer-events: none;
+}
+
+/* big lunar horizon, bottom-left: lit from above, rim-light along the top edge */
+.login-cosmos__planet--horizon {
+  --size: max(60vw, 480px);
+  --rot-dur: 160s;
+  --bob-dur: 26s;
+  --lit: 40% 5%;
+  background:
+    radial-gradient(circle at var(--lit),
+      rgba(var(--color-purple-300-rgb), 0.95) 0%,
+      rgba(var(--color-purple-500-rgb), 1) 14%,
+      rgba(var(--color-purple-700-rgb), 1) 40%,
+      rgba(var(--color-purple-900-rgb), 1) 78%);
+  bottom: calc(var(--size) * -0.82);
+  left: calc(var(--size) * -0.42);
+  width: var(--size);
+  height: var(--size);
+  box-shadow:
+    0 0 0 1px rgba(var(--color-lavender-rgb), 0.30),
+    0 -10px 60px rgba(var(--color-purple-400-rgb), 0.65),
+    0 -2px 14px rgba(var(--color-lavender-rgb), 0.45),
+    0 0 150px rgba(var(--color-purple-500-rgb), 0.32),
+    inset 0 14px 40px rgba(var(--color-lavender-rgb), 0.45),
+    inset 0 -40px 90px rgba(var(--color-purple-900-rgb), 0.85);
+}
+
+/* horizon terrain: craters packed into the visible top strip */
+.login-cosmos__planet--horizon::before,
+.login-cosmos__planet--bottom-right::before {
+  background-image:
+    radial-gradient(ellipse 5.16% 5.16% at 7.4% 8.4%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 6% 6% at 8% 9%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 3.44% 3.44% at 15.6% 14.6%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 4% 4% at 16% 15%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 4.3% 4.3% at 22.5% 5.5%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 5% 5% at 23% 6%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 6.88% 6.88% at 29.2% 12.2%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 8% 8% at 30% 13%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 3.44% 3.44% at 37.6% 4.6%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 4% 4% at 38% 5%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 5.16% 5.16% at 44.4% 11.4%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 6% 6% at 45% 12%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 3.44% 3.44% at 51.6% 6.6%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 4% 4% at 52% 7%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 7.74% 7.74% at 57.1% 15.1%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 9% 9% at 58% 16%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 4.3% 4.3% at 65.5% 5.5%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 5% 5% at 66% 6%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 5.16% 5.16% at 71.4% 12.4%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 6% 6% at 72% 13%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 3.44% 3.44% at 78.6% 4.6%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 4% 4% at 79% 5%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 6.88% 6.88% at 84.2% 11.2%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 8% 8% at 85% 12%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 4.3% 4.3% at 91.5% 6.5%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 5% 5% at 92% 7%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 2.58% 2.58% at 11.7% 19.7%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 3% 3% at 12% 20%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 3.44% 3.44% at 26.6% 21.6%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 4% 4% at 27% 22%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 3.44% 3.44% at 48.6% 20.6%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 4% 4% at 49% 21%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 2.58% 2.58% at 62.7% 21.7%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 3% 3% at 63% 22%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 3.44% 3.44% at 75.6% 20.6%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 4% 4% at 76% 21%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 2.58% 2.58% at 89.7% 18.7%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 3% 3% at 90% 19%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 2.58% 2.58% at 34.7% 19.7%, rgba(var(--color-purple-900-rgb), 0.70) 0, rgba(var(--color-purple-900-rgb), 0.58) 76%, rgba(var(--color-purple-900-rgb), 0) 100%),
+    radial-gradient(ellipse 3% 3% at 35% 20%, transparent 0 72%, rgba(var(--color-lavender-rgb), 0.70) 87%, rgba(var(--color-lavender-rgb), 0) 100%),
+    radial-gradient(ellipse 30% 8% at 30% 12%, rgba(var(--color-lavender-rgb), 0.16), transparent 100%),
+    radial-gradient(ellipse 26% 10% at 70% 14%, rgba(var(--color-purple-900-rgb), 0.30), transparent 100%);
+}
+
+/* small moon under the astronaut */
+.login-cosmos__planet--moon {
+  --rot-dur: 60s;
+  --bob-dur: 14s;
+  --bob-delay: -4s;
+  bottom: 9%;
+  left: 34%;
+  width: 8.5vw;
+  height: 8.5vw;
+  min-width: 84px;
+  min-height: 84px;
+}
+
+/* cratered moon peeking in from the left edge */
+.login-cosmos__planet--left {
+  --rot-dur: 80s;
+  --bob-dur: 17s;
+  --bob-delay: -9s;
+  top: 38%;
+  left: -3.5vw;
+  width: 9vw;
+  height: 9vw;
+  min-width: 96px;
+  min-height: 96px;
+}
+
+/* planet at the upper-right edge */
+.login-cosmos__planet--top-right {
+  --rot-dur: 100s;
+  --bob-dur: 21s;
+  --bob-delay: -6s;
+  top: 28%;
+  right: -5vw;
+  width: 12vw;
+  height: 12vw;
+  min-width: 120px;
+  min-height: 120px;
+}
+
+/* lunar horizon, bottom-right */
+.login-cosmos__planet--bottom-right {
+  --size: max(40vw, 300px);
+  --rot-dur: 130s;
+  --bob-dur: 23s;
+  --bob-delay: -12s;
+  --lit: 38% 6%;
+  background:
+    radial-gradient(circle at var(--lit),
+      rgba(var(--color-purple-300-rgb), 0.95) 0%,
+      rgba(var(--color-purple-500-rgb), 1) 14%,
+      rgba(var(--color-purple-700-rgb), 1) 40%,
+      rgba(var(--color-purple-900-rgb), 1) 78%);
+  right: calc(var(--size) * -0.2);
+  bottom: calc(var(--size) * -0.78);
+  width: var(--size);
+  height: var(--size);
+  box-shadow:
+    0 0 0 1px rgba(var(--color-lavender-rgb), 0.30),
+    0 -10px 56px rgba(var(--color-purple-400-rgb), 0.60),
+    0 -2px 12px rgba(var(--color-lavender-rgb), 0.42),
+    0 0 130px rgba(var(--color-purple-500-rgb), 0.30),
+    inset 0 12px 36px rgba(var(--color-lavender-rgb), 0.42),
+    inset 0 -36px 80px rgba(var(--color-purple-900-rgb), 0.85);
+}
+
+/* floating mathematical symbols drifting through deep space
+ * (pure CSS: no extra markup needed) */
+.login-cosmos::before,
+.login-cosmos::after,
+.login-cosmos__nebula--violet::before,
+.login-cosmos__nebula--violet::after,
+.login-cosmos__nebula--magenta::before,
+.login-cosmos__nebula--magenta::after,
+.login-cosmos__nebula--ember::before,
+.login-cosmos__nebula--ember::after {
+  position: absolute;
+  display: block;
+  color: var(--sym-color, var(--color-lavender));
+  font-family: var(--mv-font-display);
+  font-size: var(--sym-size, 2rem);
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.5;
+  text-shadow:
+    0 0 14px rgba(var(--color-purple-500-rgb), 0.85),
+    0 0 34px rgba(var(--color-purple-400-rgb), 0.45);
+  pointer-events: none;
+  animation: login-symbol-float var(--sym-dur, 14s) ease-in-out var(--sym-delay, 0s) infinite;
+}
+
+.login-cosmos::before {
+  content: "\221A";
+  --sym-size: clamp(1.8rem, 3vw, 3rem);
+  --sym-color: var(--color-accent-pink);
+  --sym-dur: 15s;
+  top: 34%;
+  left: 3%;
+}
+
+.login-cosmos::after {
+  content: "\221E";
+  --sym-size: clamp(2rem, 3.4vw, 3.4rem);
+  --sym-color: var(--color-purple-400);
+  --sym-dur: 18s;
+  --sym-delay: -7s;
+  bottom: 30%;
+  right: 4%;
+}
+
+.login-cosmos__nebula--violet::before {
+  content: "\03B8";
+  --sym-size: clamp(1.6rem, 2.6vw, 2.6rem);
+  --sym-color: var(--color-accent-orange);
+  --sym-dur: 12s;
+  --sym-delay: -3s;
+  top: 58%;
+  left: 8%;
+}
+
+.login-cosmos__nebula--violet::after {
+  content: "\0394";
+  --sym-size: clamp(1.5rem, 2.4vw, 2.4rem);
+  --sym-dur: 16s;
+  --sym-delay: -9s;
+  top: 86%;
+  left: 84%;
+}
+
+.login-cosmos__nebula--magenta::before {
+  content: "\00F7";
+  --sym-size: clamp(1.7rem, 2.8vw, 2.8rem);
+  --sym-color: var(--color-accent-pink);
+  --sym-dur: 13s;
+  --sym-delay: -5s;
+  top: 18%;
+  left: 52%;
+}
+
+.login-cosmos__nebula--magenta::after {
+  content: "\2248";
+  --sym-size: clamp(1.6rem, 2.6vw, 2.6rem);
+  --sym-color: var(--color-purple-400);
+  --sym-dur: 17s;
+  --sym-delay: -11s;
+  top: 74%;
+  left: 62%;
+}
+
+.login-cosmos__nebula--ember::before {
+  content: "\2211";
+  --sym-size: clamp(1.8rem, 3vw, 3rem);
+  --sym-color: var(--color-accent-orange);
+  --sym-dur: 14s;
+  --sym-delay: -2s;
+  top: 6%;
+  left: 62%;
+}
+
+.login-cosmos__nebula--ember::after {
+  content: "x\00B2";
+  --sym-size: clamp(1.4rem, 2.2vw, 2.2rem);
+  --sym-dur: 19s;
+  --sym-delay: -13s;
+  top: 24%;
+  left: 90%;
+}
+
+/* ----------------------------------------------------------------- layout */
+
+.login-layout {
+  display: grid;
+  width: min(100%, 1040px);
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.82fr);
+  align-items: center;
+  gap: clamp(2rem, 7vw, 6rem);
+}
+
+/* ------------------------------------------------- left cosmic brand area */
+
+.login-brand {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--mv-space-5);
+  padding: var(--mv-space-4) 0;
+}
+
+.login-brand__logo {
+  width: clamp(120px, 14vw, 184px);
+  height: auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: login-rise 700ms var(--mv-ease-standard) both;
+}
+
+.login-brand__copy {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  animation: login-rise 700ms 120ms var(--mv-ease-standard) both;
+}
+
+.login-brand__title {
+  margin: 0;
+  background-image: linear-gradient(180deg, #F9FAFE 0%, #B9A4FF 52%, #8424FC 100%);
+  background-clip: text;
+  color: transparent;
+  font-family: var(--mv-font-display);
+  font-size: clamp(2.6rem, 5vw, 4.2rem);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 22px rgba(var(--color-purple-500-rgb), 0.55)) drop-shadow(0 0 52px rgba(var(--color-purple-400-rgb), 0.35));
+}
+
+.login-brand__tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mv-space-3);
+  margin: var(--mv-space-3) 0 0;
+  color: var(--color-lavender);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.login-brand__tagline::before,
+.login-brand__tagline::after {
+  content: "";
+  width: clamp(26px, 5vw, 60px);
+  height: 1px;
+  flex: 0 0 auto;
+  background: linear-gradient(90deg, transparent, rgba(var(--color-lavender-rgb), 0.9));
+}
+
+.login-brand__tagline::after {
+  background: linear-gradient(90deg, rgba(var(--color-lavender-rgb), 0.9), transparent);
+}
+
+.login-brand__tagline+.login-brand__hook {
+  margin-top: var(--mv-space-4);
+}
+
+.login-brand__hook {
+  margin: var(--mv-space-2) 0 0;
+  color: rgba(var(--color-text-rgb), 0.84);
+  font-size: clamp(0.9375rem, 1.1vw, 1.0625rem);
+  font-style: italic;
+  line-height: 1.55;
+  text-shadow: 0 1px 16px rgba(var(--color-bg-rgb), 0.95);
+}
+
+/* astronaut stage + floating math glyphs */
+.login-brand__stage {
+  position: relative;
+  width: 112%;
+  height: clamp(260px, 46dvh, 460px);
+  margin-top: var(--mv-space-1);
+  margin-left: -4%;
+  isolation: isolate;
+  animation: login-rise 700ms 240ms var(--mv-ease-standard) both;
+}
+
+/* round shine behind the astronaut: soft pulsing aura + spinning light ring */
+.login-brand__stage::before,
+.login-brand__stage::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.login-brand__stage::before {
+  height: 108%;
+  background: radial-gradient(circle at 50% 50%,
+      rgba(var(--color-lavender-rgb), 0.36) 0%,
+      rgba(var(--color-purple-400-rgb), 0.28) 20%,
+      rgba(var(--color-purple-500-rgb), 0.17) 40%,
+      rgba(var(--color-purple-700-rgb), 0.07) 58%,
+      transparent 70%);
+  mix-blend-mode: screen;
+  animation: login-halo-pulse 6s ease-in-out infinite;
+}
+
+.login-brand__stage::after {
+  height: 82%;
+  background: conic-gradient(from 0deg,
+      transparent 0%,
+      rgba(var(--color-purple-400-rgb), 0.15) 35%,
+      rgba(var(--color-lavender-rgb), 0.95) 62%,
+      rgba(var(--color-accent-orange-rgb), 0.85) 80%,
+      transparent 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  filter: drop-shadow(0 0 10px rgba(var(--color-purple-400-rgb), 0.8));
+  opacity: 0.85;
+  animation: login-halo-spin 16s linear infinite;
+}
+
+.login-brand__glyph {
+  position: absolute;
+  color: var(--color-lavender);
+  font-family: var(--mv-font-display);
+  font-size: clamp(1.5rem, 2.4vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.88;
+  text-shadow: 0 0 18px rgba(var(--color-purple-500-rgb), 0.8);
+  animation: login-glyph-float var(--glyph-dur, 8s) ease-in-out infinite;
+  animation-delay: var(--glyph-delay, 0s);
+}
+
+.login-brand__glyph--pi {
+  top: 4%;
+  left: 2%;
+  --glyph-dur: 9s;
+  --glyph-delay: -1s;
+}
+
+.login-brand__glyph--plus {
+  top: -8%;
+  left: 36%;
+  color: var(--color-accent-orange);
+  font-size: clamp(1.2rem, 1.8vw, 1.8rem);
+  --glyph-dur: 7.5s;
+  --glyph-delay: -3s;
+}
+
+.login-brand__glyph--integral {
+  top: 14%;
+  right: 6%;
+  color: var(--color-purple-400);
+  --glyph-dur: 10s;
+  --glyph-delay: -5s;
+}
+
+.login-brand__glyph--wave {
+  top: 52%;
+  right: 2%;
+  color: var(--color-accent-pink);
+  --glyph-dur: 8.5s;
+  --glyph-delay: -2s;
+}
+
+.login-brand__glyph--percent {
+  bottom: 4%;
+  left: 6%;
+  font-size: clamp(1.1rem, 1.6vw, 1.6rem);
+  --glyph-dur: 11s;
+  --glyph-delay: -6s;
+}
+
+.login-astro {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  animation: login-astro-float 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.login-astro::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 46%;
+  height: 72%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(var(--color-lavender-rgb), 0.55);
+  border-radius: 50%;
+  box-shadow:
+    0 0 28px rgba(var(--color-purple-500-rgb), 0.5),
+    inset 0 0 28px rgba(var(--color-purple-500-rgb), 0.28);
+  opacity: 0;
+  pointer-events: none;
+  animation: login-halo-ripple 5.5s ease-out infinite;
+}
+
+.login-astro__trail-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.login-astro__img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.12);
+  transform-origin: center 48%;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 0 32px rgba(var(--color-purple-500-rgb), 0.45));
+}
+
+.login-astro__trail {
+  animation: login-trail-pulse 6s ease-in-out infinite;
+}
+
+.login-astro__trail-glow {
+  filter: blur(14px);
+  opacity: 0.75;
+}
+
+.login-astro__trail-flow {
+  animation: login-trail-flow 3.6s linear infinite;
+}
+
+/* ------------------------------------------------------- login card (kept) */
+
+.login-card {
+  width: 100%;
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.login-card__heading {
+  margin-bottom: var(--mv-space-6);
+}
+
+.login-card__title {
+  margin: 0;
+  font-family: var(--mv-font-display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.login-card__subtitle {
+  margin: var(--mv-space-2) 0 0;
+  color: var(--mv-text-secondary);
+}
+
+.login-form {
+  display: grid;
+  gap: var(--mv-space-5);
+}
+
+.login-account-type {
+  display: grid;
+  gap: var(--mv-space-2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.login-account-type__legend {
+  margin-bottom: var(--mv-space-2);
+  color: var(--mv-text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.login-account-type__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mv-space-3);
+}
+
+.login-choice {
+  display: grid;
+  min-height: 48px;
+  align-content: center;
+  border: 1px solid var(--mv-border-default);
+  border-radius: var(--mv-radius-md);
+  padding: 0 var(--mv-space-3);
+  background: rgba(var(--color-neutral-deep-rgb), 0.64);
+  color: var(--mv-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--mv-duration-normal) var(--mv-ease-standard),
+    background-color var(--mv-duration-normal) var(--mv-ease-standard),
+    color var(--mv-duration-normal) var(--mv-ease-standard);
+}
+
+.login-choice:hover {
+  border-color: var(--mv-border-strong);
+}
+
+.login-choice[aria-pressed="true"] {
+  border-color: var(--mv-border-focus);
+  background: rgba(var(--color-purple-700-rgb), 0.2);
+  color: var(--mv-text-primary);
+  box-shadow: inset 0 0 0 1px rgba(var(--color-purple-500-rgb), 0.22);
+}
+
+.login-password-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mv-space-2);
+}
+
+.login-password-toggle {
+  min-height: 44px;
+  border: 0;
+  padding: 0 var(--mv-space-2);
+  background: transparent;
+  color: var(--mv-text-link);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-password-toggle:hover {
+  color: var(--mv-text-link-hover);
+  text-decoration: underline;
+}
+
+.login-feedback {
+  border: 1px solid var(--mv-border-accent);
+  border-radius: var(--mv-radius-md);
+  padding: var(--mv-space-3) var(--mv-space-4);
+  background: rgba(var(--color-accent-pink-rgb), 0.08);
+  color: var(--mv-text-primary);
+  font-size: 0.875rem;
+}
+
+.login-session-note {
+  margin: 0;
+  color: var(--mv-text-secondary);
+  font-size: 0.875rem;
+}
+
+.login-status-view {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: var(--mv-space-6);
+  background: var(--mv-bg-canvas);
+}
+
+.login-status-card {
+  display: grid;
+  width: min(100%, 420px);
+  justify-items: center;
+  gap: var(--mv-space-5);
+  padding: var(--mv-space-8);
+  text-align: center;
+}
+
+.login-status-card h1 {
+  margin: 0;
+  font-family: var(--mv-font-display);
+  font-size: 1.5rem;
+}
+
+.login-status-card p {
+  margin: 0;
+  color: var(--mv-text-secondary);
+}
+
+/* ------------------------------------------------------------- responsive */
+
+@media (max-height: 760px) and (min-width: 761px) {
+  .login-brand {
+    gap: var(--mv-space-3);
+    padding: 0;
+  }
+
+  .login-brand__stage {
+    height: clamp(200px, 38dvh, 340px);
+  }
+
+  .login-card {
+    padding: clamp(1rem, 2.5dvh, 1.5rem);
+  }
+
+  .login-card__heading {
+    margin-bottom: var(--mv-space-4);
+  }
+
+  .login-form {
+    gap: var(--mv-space-3);
+  }
+}
+
+@media (max-width: 760px) {
+  .login-shell {
+    place-items: center;
+    padding: clamp(0.625rem, 2.5dvh, 1.25rem) clamp(0.75rem, 4vw, 1.25rem);
+  }
+
+  .login-layout {
+    width: min(100%, 460px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(0.5rem, 1.8dvh, 1rem);
+  }
+
+  .login-brand {
+    justify-items: center;
+    gap: clamp(0.35rem, 1.2dvh, 0.75rem);
+    padding: 0;
+    text-align: center;
+  }
+
+  .login-brand__logo {
+    width: clamp(96px, 24vw, 132px);
+  }
+
+  .login-brand__title {
+    font-size: clamp(1.85rem, 6.5vw, 2.5rem);
+  }
+
+  .login-brand__copy {
+    max-width: 26rem;
+  }
+
+  .login-brand__tagline {
+    justify-content: center;
+    margin-top: 0.25rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+  }
+
+  .login-brand__stage {
+    width: 100%;
+    height: clamp(120px, 20dvh, 175px);
+    margin-top: 0;
+    margin-left: 0;
+  }
+
+  .login-card {
+    padding: clamp(0.875rem, 2.5dvh, 1.25rem);
+  }
+
+  .login-card__heading {
+    margin-bottom: clamp(0.5rem, 1.5dvh, 0.875rem);
+  }
+
+  .login-card__title {
+    font-size: 1.35rem;
+  }
+
+  .login-form {
+    gap: clamp(0.5rem, 1.5dvh, 0.875rem);
+  }
+
+  .login-choice {
+    min-height: 40px;
+  }
+
+  .login-cosmos__planet--top-right {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 420px) {
+  .login-shell {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .login-card {
+    padding: 0.875rem;
+  }
+
+  .login-brand__stage {
+    height: clamp(76px, 14dvh, 120px);
+  }
+}
+
+/* ------------------------------------------------------------ animations */
+
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-twinkle {
+
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+
+  50% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes login-sparkle {
+
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scale(0.7);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes login-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+
+  12% {
+    opacity: 0.9;
+  }
+
+  50% {
+    transform: translate3d(38px, -64px, 0);
+  }
+
+  88% {
+    opacity: 0.7;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(92px, -138px, 0);
+  }
+}
+
+@keyframes login-nebula-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes login-streak {
+  from {
+    opacity: 0.65;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes login-comet {
+  0% {
+    opacity: 0;
+    transform: rotate(-26deg) translateX(0);
+  }
+
+  5% {
+    opacity: 1;
+  }
+
+  20% {
+    opacity: 0;
+    transform: rotate(-26deg) translateX(-340px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(-26deg) translateX(-340px);
+  }
+}
+
+@keyframes login-astro-float {
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+
+  50% {
+    transform: translate3d(0, -16px, 0) rotate(1.6deg);
+  }
+}
+
+@keyframes login-trail-flow {
+  to {
+    stroke-dashoffset: -346;
+  }
+}
+
+@keyframes login-trail-pulse {
+
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes login-glyph-float {
+
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translate3d(6px, -14px, 0);
+  }
+}
+
+@keyframes login-planet-rotate {
+  from {
+    background-position-x: 0%;
+  }
+
+  to {
+    background-position-x: 200%;
+  }
+}
+
+@keyframes login-planet-surface {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes login-planet-bob {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(10px, -14px, 0);
+  }
+}
+
+@keyframes login-symbol-float {
+
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: translate3d(0, 0, 0) rotate(-8deg) scale(0.92);
+  }
+
+  50% {
+    opacity: 0.78;
+    transform: translate3d(16px, -30px, 0) rotate(10deg) scale(1.08);
+  }
+}
+
+@keyframes login-halo-pulse {
+
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(0.94);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+@keyframes login-halo-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes login-halo-ripple {
+  0% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0.72);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+}
+
+/* ------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .login-cosmos__nebula,
+  .login-cosmos__streak,
+  .login-cosmos__stars,
+  .login-cosmos__sparkle,
+  .login-cosmos__particle,
+  .login-cosmos__comet,
+  .login-cosmos__planet,
+  .login-cosmos__planet::before,
+  .login-cosmos::before,
+  .login-cosmos::after,
+  .login-cosmos__nebula--violet::before,
+  .login-cosmos__nebula--violet::after,
+  .login-cosmos__nebula--magenta::before,
+  .login-cosmos__nebula--magenta::after,
+  .login-cosmos__nebula--ember::before,
+  .login-cosmos__nebula--ember::after,
+  .login-brand__stage::before,
+  .login-brand__stage::after,
+  .login-astro::before,
+  .login-astro,
+  .login-astro__trail,
+  .login-astro__trail-flow,
+  .login-brand__glyph,
+  .login-brand__logo,
+  .login-brand__copy,
+  .login-brand__stage {
+    animation: none !important;
+  }
+}

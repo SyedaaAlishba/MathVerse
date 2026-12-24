@@ -1,0 +1,37 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mathverse_test
+    username: ${TEST_DB_USERNAME:mathverse_user}
+    password: ${TEST_DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 3
+      minimum-idle: 0
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    url: jdbc:postgresql://localhost:5432/mathverse_test
+    user: ${TEST_DB_USERNAME:mathverse_user}
+    password: ${TEST_DB_PASSWORD:}
+    locations: classpath:db/migration
+    clean-disabled: true
+    clean-on-validation-error: false
+
+app:
+  # Required only by tests that exercise the permanent deletion transaction.
+  deletion:
+    datasource:
+      url: jdbc:postgresql://localhost:5432/mathverse_test
+      username: ${TEST_DB_DELETION_USERNAME:mathverse_deletion}
+      password: ${TEST_DB_DELETION_PASSWORD:}
+      driver-class-name: org.postgresql.Driver
+      hikari:
+        maximum-pool-size: 2
+        minimum-idle: 0
+  csv:
+    preview-signing-secret: ${TEST_CSV_PREVIEW_SIGNING_SECRET:test-preview-signing-secret-0123456789abcdef}
+  cors:
+    allowed-origins: http://localhost:5173
