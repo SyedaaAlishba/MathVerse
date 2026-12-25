@@ -300,7 +300,7 @@ jobs:
 
       - name: Run frontend tests
         env:
-          VITE_API_BASE_URL: https://placeholder-api.example.com/api
+          VITE_API_BASE_URL: http://localhost:8080/api
         run: npm run test
 
       - name: Run frontend production build
