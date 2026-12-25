@@ -33,26 +33,26 @@ jobs:
         image: postgres:19
         env:
           POSTGRES_DB: mathverse_test
-          POSTGRES_USER: mathverse_user
-          POSTGRES_PASSWORD: ${{ secrets.TEST_DB_DELETION_PASSWORD }}
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
         ports: ["5432:5432"]
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres -d mathverse_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
     steps:
-      - name: ⬇️ Checkout repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: 🌐 Set up JDK 21
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
           cache: maven
 
-      - name: 📦 Maven dependency cache
+      - name: Maven dependency cache
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository
@@ -60,36 +60,220 @@ jobs:
           restore-keys: |
             maven-${{ runner.os }}-
 
-      - name: 🛡️ Verify required CI secrets and run Maven verify
+      - name: Generate ephemeral CI database credentials
+        env:
+          CI_POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
         run: |
-          if [ -z "${TEST_DB_PASSWORD}" ]; then
-            echo "❌ MISSING REQUIRED SECRET: TEST_DB_PASSWORD is not set";
-            exit 1;
-          fi
-          if [ -z "${TEST_DB_DELETION_PASSWORD}" ]; then
-            echo "❌ MISSING REQUIRED SECRET: TEST_DB_DELETION_PASSWORD is not set";
-            exit 1;
-          fi
-          echo "✅ All required CI secrets are present";
-          mvn -B verify -pl backend --activate-profiles test \
-            -Dtest.excluded=**/TeamDeletionPostgresIntegrationTest.java \
-            -DskipTests=false \
-            -Dspring.datasource.url=jdbc:postgresql://localhost:5432/mathverse_test \
-            -Dspring.datasource.username=mathverse_user \
-            -Dspring.datasource.password=${TEST_DB_PASSWORD} \
-            -Dspring.jflyway.locations=classpath:db/migration \
-            -Dspring.flyway.url=jdbc:postgresql://localhost:5432/mathverse_test \
-            -Dspring.flyway.user=mathverse_user \
-            -Dspring.flyway.password=${TEST_DB_DELETION_PASSWORD} \
-            -Dspring.jpa.hibernate.ddl-auto=validate
+          set -euo pipefail
+          umask 077
+          : "${CI_POSTGRES_PASSWORD:?MISSING REQUIRED CI CREDENTIAL: CI_POSTGRES_PASSWORD is not set}"
+          test_db_password="$(openssl rand -hex 24)"
+          test_db_app_password="$(openssl rand -hex 24)"
+          test_db_deletion_password="$(openssl rand -hex 24)"
+          env_file="$RUNNER_TEMP/mv-ci-db.env"
+          pass_file="$RUNNER_TEMP/mv-ci-db.pgpass"
+          {
+            printf 'TEST_DB_PASSWORD=%s\n' "$test_db_password"
+            printf 'TEST_DB_APP_PASSWORD=%s\n' "$test_db_app_password"
+            printf 'TEST_DB_DELETION_PASSWORD=%s\n' "$test_db_deletion_password"
+            printf 'PGPASSFILE=%s\n' "$pass_file"
+          } > "$env_file"
+          {
+            printf 'localhost:5432:mathverse_test:postgres:%s\n' "$CI_POSTGRES_PASSWORD"
+            printf 'localhost:5432:mathverse_test:mathverse_user:%s\n' "$test_db_password"
+            printf 'localhost:5432:mathverse_test:mathverse_app:%s\n' "$test_db_app_password"
+            printf 'localhost:5432:mathverse_test:mathverse_deletion:%s\n' "$test_db_deletion_password"
+          } > "$pass_file"
+          chmod 0600 "$env_file" "$pass_file"
 
-      - name: 🛠️ Backend Maven surefire unit tests (excluding integration)
+      - name: Bootstrap PostgreSQL roles for CI
         run: |
-          mvn -B test -pl backend --exclude-filter '**/integration/**' \
-            -Dspring.datasource.url=jdbc:postgresql://localhost:5432/mathverse_test \
-            -Dspring.datasource.username=mathverse_user \
-            -Dspring.datasource.password=${TEST_DB_PASSWORD} \
-            -Dspring.jflyway.locations=classpath:db/migration
+          set -euo pipefail
+          . "$RUNNER_TEMP/mv-ci-db.env"
+          export PGPASSFILE
+          export TEST_DB_PASSWORD
+          export TEST_DB_APP_PASSWORD
+          export TEST_DB_DELETION_PASSWORD
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d mathverse_test -f deployment/database/bootstrap_roles.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d mathverse_test <<'SQL'
+          \getenv user_pw TEST_DB_PASSWORD
+          \getenv app_pw TEST_DB_APP_PASSWORD
+          \getenv deletion_pw TEST_DB_DELETION_PASSWORD
+          SELECT format('ALTER ROLE mathverse_user PASSWORD %L', :'user_pw') \gexec
+          SELECT format('ALTER ROLE mathverse_app PASSWORD %L', :'app_pw') \gexec
+          SELECT format('ALTER ROLE mathverse_deletion PASSWORD %L', :'deletion_pw') \gexec
+          SQL
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d mathverse_test <<'SQL'
+          ALTER DATABASE mathverse_test OWNER TO mathverse_user;
+          GRANT ALL ON SCHEMA public TO mathverse_user;
+          SQL
+
+      - name: Verify required CI credentials
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/mv-ci-db.env"
+          if [ -z "${TEST_DB_PASSWORD:-}" ]; then
+            echo "MISSING REQUIRED CI CREDENTIAL: TEST_DB_PASSWORD is not set"
+            exit 1
+          fi
+          if [ -z "${TEST_DB_APP_PASSWORD:-}" ]; then
+            echo "MISSING REQUIRED CI CREDENTIAL: TEST_DB_APP_PASSWORD is not set"
+            exit 1
+          fi
+          if [ -z "${TEST_DB_DELETION_PASSWORD:-}" ]; then
+            echo "MISSING REQUIRED CI CREDENTIAL: TEST_DB_DELETION_PASSWORD is not set"
+            exit 1
+          fi
+          echo "All required CI credentials are present"
+
+      - name: Run backend unit tests
+        working-directory: backend
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/mathverse_test
+          SPRING_DATASOURCE_USERNAME: mathverse_user
+          SPRING_FLYWAY_URL: jdbc:postgresql://localhost:5432/mathverse_test
+          SPRING_FLYWAY_USER: mathverse_user
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/mv-ci-db.env"
+          export PGPASSFILE
+          export SPRING_DATASOURCE_PASSWORD="$TEST_DB_PASSWORD"
+          export SPRING_FLYWAY_PASSWORD="$TEST_DB_PASSWORD"
+          export TEST_DB_PASSWORD
+          export TEST_DB_APP_PASSWORD
+          export TEST_DB_DELETION_PASSWORD
+          mvn -B test -Dtest='!*IntegrationTest'
+
+      - name: Run integration tests (isolated-schema group)
+        working-directory: backend
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/mathverse_test
+          SPRING_DATASOURCE_USERNAME: mathverse_user
+          SPRING_FLYWAY_URL: jdbc:postgresql://localhost:5432/mathverse_test
+          SPRING_FLYWAY_USER: mathverse_user
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/mv-ci-db.env"
+          export PGPASSFILE
+          export SPRING_DATASOURCE_PASSWORD="$TEST_DB_PASSWORD"
+          export SPRING_FLYWAY_PASSWORD="$TEST_DB_PASSWORD"
+          export TEST_DB_PASSWORD
+          export TEST_DB_APP_PASSWORD
+          export TEST_DB_DELETION_PASSWORD
+          mvn -B test -Dtest='AdminBootstrapConcurrencyIntegrationTest,AdminBootstrapIntegrationTest,AdminMonitoringIntegrationTest,AuthRealServerSessionIntegrationTest,CompetitionCreationConcurrencyIntegrationTest,CompetitionLifecycleIntegrationTest,NoCompetitionAndCreatedAdminMonitoringLeaderboardIntegrationTest,QuestionArchiveStartRoundConcurrencyIntegrationTest,ResultsLifecycleIntegrationTest,RoundServiceConcurrencyIntegrationTest,SuperOverQuestionConcurrencyIntegrationTest,SuperOverServiceConcurrencyIntegrationTest,SuperOverServiceIntegrationTest,TeamDeletionPostgresIntegrationTest,TeamRealServerSessionAfterPasswordResetIntegrationTest'
+
+      - name: Run integration tests (direct-public group)
+        working-directory: backend
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/mathverse_test
+          SPRING_DATASOURCE_USERNAME: mathverse_user
+          SPRING_FLYWAY_URL: jdbc:postgresql://localhost:5432/mathverse_test
+          SPRING_FLYWAY_USER: mathverse_user
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/mv-ci-db.env"
+          export PGPASSFILE
+          export SPRING_DATASOURCE_PASSWORD="$TEST_DB_PASSWORD"
+          export SPRING_FLYWAY_PASSWORD="$TEST_DB_PASSWORD"
+          export TEST_DB_PASSWORD
+          export TEST_DB_APP_PASSWORD
+          export TEST_DB_DELETION_PASSWORD
+          tests=(
+            AuthLoginIntegrationTest
+            HealthEndpointIntegrationTest
+            HealthReadinessDbDownIntegrationTest
+            InactiveAccountSessionIntegrationTest
+            LeaderboardIntegrationTest
+            QualificationServiceIntegrationTest
+            QuestionImageIntegrationTest
+            QuestionImportIntegrationTest
+            QuestionImportTokenLifecycleIntegrationTest
+            QuestionManagementIntegrationTest
+            ResultsVerificationIntegrationTest
+            Round1ParticipationIntegrationTest
+            SubmissionIntegrityIntegrationTest
+            SubmissionScoringIntegrationTest
+            TeamCompetitionResolverIntegrationTest
+            TeamDashboardEliminationIntegrationTest
+            TeamImportConcurrencyIntegrationTest
+            TeamPasswordResetSessionIntegrationTest
+            TeamRepositorySearchIntegrationTest
+          )
+          for test_class in "${tests[@]}"; do
+            echo "Running integration test: $test_class"
+            mvn -B test -Dtest="$test_class"
+          done
+
+      - name: Apply post-migration application role grants
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/mv-ci-db.env"
+          export PGPASSFILE
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d mathverse_test \
+            -v target_database=mathverse_test \
+            -f deployment/database/setup_application_role.sql
+
+      - name: Verify CI database roles and authentication
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/mv-ci-db.env"
+          export PGPASSFILE
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d mathverse_test -c "SELECT rolname, rolcanlogin, rolsuper, rolinherit FROM pg_roles WHERE rolname IN ('mathverse_user','mathverse_app','mathverse_deletion') ORDER BY rolname;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U mathverse_user -d mathverse_test -c "SELECT current_user;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U mathverse_app -d mathverse_test -c "SELECT current_user;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U mathverse_deletion -d mathverse_test -c "SELECT current_user;"
+          (
+            unset PGPASSFILE
+            wrong_pw="invalid-$(openssl rand -hex 6)"
+            err_file="$RUNNER_TEMP/mv-ci-invalid-auth.err"
+            if PGPASSWORD="$wrong_pw" psql -v ON_ERROR_STOP=1 -h localhost -U mathverse_user -d mathverse_test -c "SELECT 1;" >"$err_file" 2>&1; then
+              rm -f -- "$err_file"
+              echo "ERROR: mathverse_user accepted an invalid password"
+              exit 1
+            else
+              status=$?
+              if grep -Eqi 'password authentication failed' "$err_file"; then
+                rm -f -- "$err_file"
+              else
+                rm -f -- "$err_file"
+                echo "ERROR: invalid-password probe failed for an unexpected reason (not password authentication failure); psql_exit=$status"
+                exit 1
+              fi
+            fi
+          )
+          echo "OK: invalid password rejected for mathverse_user"
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d mathverse_test <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT has_table_privilege('mathverse_deletion', 'competitions', 'DELETE') THEN
+              RAISE EXCEPTION 'mathverse_deletion missing DELETE on competitions';
+            END IF;
+            IF NOT has_table_privilege('mathverse_deletion', 'teams', 'SELECT')
+               OR NOT has_table_privilege('mathverse_deletion', 'teams', 'DELETE') THEN
+              RAISE EXCEPTION 'mathverse_deletion missing SELECT/DELETE on teams';
+            END IF;
+            IF NOT has_table_privilege('mathverse_deletion', 'team_members', 'SELECT')
+               OR NOT has_table_privilege('mathverse_deletion', 'team_members', 'DELETE') THEN
+              RAISE EXCEPTION 'mathverse_deletion missing SELECT/DELETE on team_members';
+            END IF;
+            IF has_table_privilege('mathverse_app', 'teams', 'DELETE') THEN
+              RAISE EXCEPTION 'mathverse_app must not have DELETE on teams';
+            END IF;
+            IF has_table_privilege('mathverse_app', 'team_members', 'DELETE') THEN
+              RAISE EXCEPTION 'mathverse_app must not have DELETE on team_members';
+            END IF;
+            IF has_table_privilege('mathverse_app', 'submissions', 'DELETE') THEN
+              RAISE EXCEPTION 'mathverse_app must not have DELETE on submissions';
+            END IF;
+          END
+          $$;
+          SQL
+
+      - name: Cleanup temporary CI database credentials
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -f -- "$RUNNER_TEMP/mv-ci-db.env" "$RUNNER_TEMP/mv-ci-db.pgpass"
 
   # ---------------------------------------------------------------------------
   # Frontend Job
@@ -97,52 +281,59 @@ jobs:
   frontend:
     name: Frontend (Node / Vite / Vitest)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
-      - name: ⬇️ Checkout repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: 🟢 Set up Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: 📦 Install dependencies (npm ci)
+      - name: Install dependencies (npm ci)
         run: npm ci
 
-      - name: 🧪 Run frontend tests
+      - name: Run frontend tests
         env:
           VITE_API_BASE_URL: https://placeholder-api.example.com/api
         run: npm run test
 
-      - name: 🏗️ Run frontend production build
+      - name: Run frontend production build
         env:
           VITE_API_BASE_URL: https://placeholder-api.example.com/api
         run: npm run build
 
-      - name: 🔍 Verify no localhost API URLs in production assets
+      - name: Verify no localhost API URLs in production assets
+        working-directory: .
         run: |
           if grep -r "localhost:8080\|localhost:5173" frontend/dist/ --include='*.js' --include='*.mjs' --include='*.css' --include='*.html' -l; then
-            echo "❌ LOCALHOST API URL found in production assets!"
+            echo "ERROR: LOCALHOST API URL found in production assets!"
             exit 1
           else
-            echo "✅ No localhost API URLs found in production assets"
+            echo "OK: No localhost API URLs found in production assets"
           fi
-
   # ---------------------------------------------------------------------------
   # Secret hygiene check
   # ---------------------------------------------------------------------------
   secret-hygiene:
     name: Secret Hygiene Scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
-      - name: ⬇️ Checkout repository
+      - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: 🔍 Run secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
         with:
-          config: /dev/null
-          token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./
-          verbose: true
+          fetch-depth: 0
+
+      - name: Run secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
