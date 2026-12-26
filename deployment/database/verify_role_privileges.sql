@@ -16,16 +16,28 @@ FROM pg_roles
 WHERE rolname IN ('mathverse_user', 'mathverse_app', 'mathverse_deletion')
 ORDER BY rolname;
 
--- 2. Role memberships of runtime/deletion identities (expected: 0 rows)
+-- 2. Role memberships of runtime/deletion identities.
+-- Neon PG 16+ compatibility: the automatic cloud_admin-granted creator
+-- membership (where mathverse_app / mathverse_deletion is the roleid,
+-- SET FALSE, INHERIT FALSE) is expected and harmless. What is NOT allowed:
+--   (a) mathverse_app or mathverse_deletion appearing as a MEMBER of any role
+--       (would let them inherit or SET ROLE into privileged roles), and
+--   (b) any membership where they are the roleid with SET TRUE or INHERIT TRUE.
+-- Expected result: 0 rows (no disallowed memberships).
 SELECT
     u.rolname AS member_role,
     r.rolname AS granted_role,
-    m.admin_option
+    m.admin_option,
+    m.inherit_option,
+    m.set_option
 FROM pg_auth_members m
 JOIN pg_roles u ON u.oid = m.member
 JOIN pg_roles r ON r.oid = m.roleid
-WHERE u.rolname IN ('mathverse_app', 'mathverse_deletion')
-   OR r.rolname IN ('mathverse_app', 'mathverse_deletion');
+WHERE (u.rolname IN ('mathverse_app', 'mathverse_deletion')
+       AND m.member = u.oid)                                    -- role is a member of another role
+   OR (r.rolname IN ('mathverse_app', 'mathverse_deletion')
+       AND NOT (m.set_option = false AND m.inherit_option = false))  -- role granted with SET/INHERIT
+ORDER BY u.rolname, r.rolname;
 
 -- 3. Ownership of all application tables
 SELECT
@@ -109,6 +121,31 @@ SELECT
     has_table_privilege('mathverse_app', format('public.%I', p.table_name), 'TRUNCATE') AS can_truncate,
     has_table_privilege('mathverse_app', format('public.%I', p.table_name), 'TRIGGER')  AS can_trigger
 FROM (VALUES ('submissions'), ('score_events'), ('audit_logs')) AS p(table_name);
+
+-- 6b. csv_preview_tokens privilege check (regression guard: setup_application_role.sql must re-grant
+--    the V27 SELECT/INSERT/UPDATE after its blanket REVOKE ALL; DELETE must remain absent).
+SELECT
+    'csv_preview_tokens' AS table_name,
+    has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'SELECT')   AS can_select,
+    has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'INSERT')   AS can_insert,
+    has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'UPDATE')   AS can_update,
+    has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'DELETE')   AS can_delete,
+    has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'TRUNCATE') AS can_truncate,
+    has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'REFERENCES') AS can_references,
+    has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'TRIGGER')  AS can_trigger;
+-- Expected: can_select/can_insert/can_update = true; can_delete/can_truncate/can_references/can_trigger = false.
+
+-- 6c. Assertions — fail if csv_preview_tokens grants drift from least privilege (SELECT/INSERT/UPDATE only, no DELETE).
+SELECT 1 / (CASE WHEN has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'SELECT')  THEN 1 ELSE 0 END)
+    AS fail_if_csv_preview_tokens_missing_select;
+SELECT 1 / (CASE WHEN has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'INSERT')  THEN 1 ELSE 0 END)
+    AS fail_if_csv_preview_tokens_missing_insert;
+SELECT 1 / (CASE WHEN has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'UPDATE')  THEN 1 ELSE 0 END)
+    AS fail_if_csv_preview_tokens_missing_update;
+SELECT 1 / (CASE WHEN has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'DELETE')  THEN 0 ELSE 1 END)
+    AS fail_if_csv_preview_tokens_has_delete;
+SELECT 1 / (CASE WHEN has_table_privilege('mathverse_app', 'public.csv_preview_tokens', 'TRUNCATE') THEN 0 ELSE 1 END)
+    AS fail_if_csv_preview_tokens_has_truncate;
 
 -- 7. Competition-deletion-table DELETE must be exclusive to mathverse_deletion
 SELECT

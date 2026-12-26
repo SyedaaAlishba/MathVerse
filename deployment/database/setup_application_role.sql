@@ -7,6 +7,17 @@
 --   psql -X -v ON_ERROR_STOP=1 -v target_database=mathverse_staging -d mathverse_staging -f deployment/database/setup_application_role.sql
 -- mathverse_user, mathverse_app, and mathverse_deletion must already exist;
 -- bootstrap missing roles with bootstrap_roles.sql.
+--
+-- Transaction safety: the entire script runs in one transaction (BEGIN ... COMMIT).
+-- If any check or statement raises an error, the transaction aborts and every
+-- change made since BEGIN is rolled back -- including the temporary membership
+-- GRANT mathverse_user TO neondb_owner WITH INHERIT FALSE, SET TRUE used for
+-- table-level operations as the table owner. Run psql with ON_ERROR_STOP=1 so
+-- that a failure stops execution immediately and psql exits with a nonzero
+-- status; without ON_ERROR_STOP=1 psql would continue past errors.
+--
+-- Exact execution command:
+--   psql -X -v ON_ERROR_STOP=1 -v target_database=mathverse_staging -d mathverse_staging -f deployment/database/setup_application_role.sql
 -- ============================================================================
 
 \if :{?target_database}
@@ -55,21 +66,43 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'mathverse_deletion has unsafe role attributes; review it before application grants are applied';
     END IF;
+    -- Neon PG 16+ compatibility: mathverse_app must not be a member of any
+    -- role (prevents inheriting or SET ROLE into privileged roles). The
+    -- automatic cloud_admin-granted creator membership (where mathverse_app is
+    -- the roleid, SET FALSE, INHERIT FALSE) is expected and harmless.
     IF EXISTS (
         SELECT 1
         FROM pg_auth_members
         WHERE member = (SELECT oid FROM pg_roles WHERE rolname = 'mathverse_app')
-           OR roleid = (SELECT oid FROM pg_roles WHERE rolname = 'mathverse_app')
     ) THEN
-        RAISE EXCEPTION 'mathverse_app has role memberships; review them before application grants are applied';
+        RAISE EXCEPTION 'mathverse_app is a member of another role; it must not inherit or SET ROLE into privileged roles';
     END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM pg_auth_members m
+        WHERE m.roleid = (SELECT oid FROM pg_roles WHERE rolname = 'mathverse_app')
+          AND NOT (m.set_option = false AND m.inherit_option = false)
+    ) THEN
+        RAISE EXCEPTION 'mathverse_app has role memberships with SET or INHERIT enabled; review them before application grants are applied';
+    END IF;
+    -- Neon PG 16+ compatibility: mathverse_deletion must not be a member of
+    -- any role (prevents inheriting or SET ROLE into privileged roles). The
+    -- automatic cloud_admin-granted creator membership (where mathverse_deletion
+    -- is the roleid, SET FALSE, INHERIT FALSE) is expected and harmless.
     IF EXISTS (
         SELECT 1
         FROM pg_auth_members
         WHERE member = (SELECT oid FROM pg_roles WHERE rolname = 'mathverse_deletion')
-           OR roleid = (SELECT oid FROM pg_roles WHERE rolname = 'mathverse_deletion')
     ) THEN
-        RAISE EXCEPTION 'mathverse_deletion has role memberships; review them before application grants are applied';
+        RAISE EXCEPTION 'mathverse_deletion is a member of another role; it must not inherit or SET ROLE into privileged roles';
+    END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM pg_auth_members m
+        WHERE m.roleid = (SELECT oid FROM pg_roles WHERE rolname = 'mathverse_deletion')
+          AND NOT (m.set_option = false AND m.inherit_option = false)
+    ) THEN
+        RAISE EXCEPTION 'mathverse_deletion has role memberships with SET or INHERIT enabled; review them before application grants are applied';
     END IF;
     IF EXISTS (
         SELECT 1
@@ -208,22 +241,24 @@ GRANT USAGE ON SCHEMA public TO mathverse_app;
 REVOKE ALL PRIVILEGES ON SCHEMA public FROM mathverse_deletion;
 GRANT USAGE ON SCHEMA public TO mathverse_deletion;
 
--- Revoke all existing direct privileges on tables, sequences, and functions
+-- Revoke all existing direct privileges on tables, sequences, and functions.
+-- On Neon Postgre 16+ the tables are owned by mathverse_user (Flyway creator),
+-- not by neondb_owner. Grant temporary SET ROLE capability so table-level
+-- REVOKE/GRANT can execute as the table owner, then reset and revoke the
+-- temporary membership. This distinguishes the temporary explicit membership
+-- (SET TRUE, INHERIT FALSE, for this session only) from the automatic
+-- cloud_admin-granted creator membership (SET FALSE, INHERIT FALSE) that
+-- remains in place.
+GRANT mathverse_user TO neondb_owner WITH INHERIT FALSE, SET TRUE;
+SET ROLE mathverse_user;
+
 REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM mathverse_app;
 REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM mathverse_app;
 REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public FROM mathverse_app;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
 
 -- Ensure future objects created by mathverse_user do not grant blanket privileges
-ALTER DEFAULT PRIVILEGES FOR ROLE mathverse_user IN SCHEMA public
-    REVOKE ALL ON TABLES FROM mathverse_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE mathverse_user IN SCHEMA public
-    REVOKE ALL ON SEQUENCES FROM mathverse_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE mathverse_user IN SCHEMA public
-    REVOKE ALL ON FUNCTIONS FROM mathverse_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE mathverse_user
-    REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-
+-- (handled by setup_default_privileges.sql executed as mathverse_user in Step 4).
 -- ============================================================================
 -- Protected tables: the ordinary application role has SELECT and INSERT only.
 -- V31 assigns the deletion workflow to mathverse_deletion; no UPDATE, DELETE,
@@ -237,6 +272,7 @@ GRANT SELECT, INSERT ON TABLE audit_logs   TO mathverse_app;
 -- Mutable operational tables: least-privilege DML
 -- admin_users and questions have no DELETE grant.
 -- mathverse_app has SELECT, INSERT and UPDATE on teams.
+-- mathverse_app has SELECT, INSERT and UPDATE on csv_preview_tokens (no DELETE; tokens are invalidated/consumed via column updates).
 -- mathverse_app has DELETE on question_options only where required by existing application workflows.
 -- Team DELETE is delegated to mathverse_deletion through V32.
 -- mathverse_app has no DELETE on team_members.
@@ -246,6 +282,7 @@ GRANT SELECT, INSERT, UPDATE ON TABLE teams                  TO mathverse_app;
 GRANT SELECT, INSERT, UPDATE ON TABLE team_members              TO mathverse_app;
 GRANT SELECT, INSERT, UPDATE         ON TABLE admin_users            TO mathverse_app;
 GRANT SELECT, INSERT, UPDATE         ON TABLE competitions           TO mathverse_app;
+GRANT SELECT, INSERT, UPDATE         ON TABLE csv_preview_tokens     TO mathverse_app;
 GRANT SELECT, INSERT, UPDATE         ON TABLE rounds                 TO mathverse_app;
 GRANT SELECT, INSERT, UPDATE         ON TABLE questions              TO mathverse_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE question_options       TO mathverse_app;
@@ -270,6 +307,56 @@ BEGIN
         EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE public.round_questions TO mathverse_app';
     END IF;
 
+END
+$$;
+
+-- Return to the original session user and revoke the temporary SET membership.
+-- PostgreSQL 16+ revocation is grantor-specific: REVOKE ... GRANTED BY
+-- neondb_owner revokes only the membership grant made by neondb_owner -- the
+-- temporary SET TRUE, INHERIT FALSE membership used for table-level operations
+-- as mathverse_user. The automatic cloud_admin-granted creator membership
+-- (SET FALSE, INHERIT FALSE, grantor = cloud_admin) is granted by a different
+-- grantor and is NOT removed by this REVOKE; it remains in place. A plain
+-- REVOKE without GRANTED BY defaults to the current revoker as grantor, so it
+-- likewise never removes memberships granted by cloud_admin; those can be
+-- removed only by cloud_admin or a superuser.
+RESET ROLE;
+REVOKE mathverse_user FROM neondb_owner GRANTED BY neondb_owner;
+
+-- Post-cleanup assertions: confirm the temporary membership is gone and the
+-- expected automatic membership remains.
+--   * The temporary explicit membership granted by neondb_owner (SET TRUE,
+--     INHERIT FALSE) for this session's table-level operations must no longer
+--     exist.
+--   * No membership where mathverse_user is the granted role (roleid) may
+--     remain with SET TRUE or INHERIT TRUE. On Neon this leaves exactly the
+--     automatic cloud_admin-granted creator membership (SET FALSE, INHERIT
+--     FALSE, grantor = cloud_admin); on superuser-provisioned instances it
+--     leaves zero memberships. Either way, no SET-capable membership survives
+--     the cleanup.
+DO $$
+DECLARE
+    v_temporary_memberships INTEGER;
+    v_disallowed_memberships INTEGER;
+BEGIN
+    SELECT COUNT(*) INTO v_temporary_memberships
+    FROM pg_auth_members m
+    WHERE m.roleid = (SELECT oid FROM pg_roles WHERE rolname = 'mathverse_user')
+      AND m.member = (SELECT oid FROM pg_roles WHERE rolname = 'neondb_owner')
+      AND m.grantor = (SELECT oid FROM pg_roles WHERE rolname = 'neondb_owner');
+
+    IF v_temporary_memberships <> 0 THEN
+        RAISE EXCEPTION 'Temporary SET membership of neondb_owner in mathverse_user was not revoked';
+    END IF;
+
+    SELECT COUNT(*) INTO v_disallowed_memberships
+    FROM pg_auth_members m
+    WHERE m.roleid = (SELECT oid FROM pg_roles WHERE rolname = 'mathverse_user')
+      AND NOT (m.set_option = false AND m.inherit_option = false);
+
+    IF v_disallowed_memberships <> 0 THEN
+        RAISE EXCEPTION 'mathverse_user still has a SET or INHERIT role membership after cleanup';
+    END IF;
 END
 $$;
 
