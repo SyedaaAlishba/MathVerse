@@ -83,8 +83,16 @@ class NoCompetitionAndCreatedAdminMonitoringLeaderboardIntegrationTest {
         MockHttpSession adminSession = loginAdmin();
 
         mockMvc.perform(get(MONITORING_PATH).session(adminSession))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.competitionId").value(null))
+                .andExpect(jsonPath("$.competitionName").value(null))
+                .andExpect(jsonPath("$.competitionStatus").value(null))
+                .andExpect(jsonPath("$.globalPaused").value(false))
+                .andExpect(jsonPath("$.currentRound").doesNotExist())
+                .andExpect(jsonPath("$.participatingTeamCount").value(0))
+                .andExpect(jsonPath("$.submissionCount").value(0))
+                .andExpect(jsonPath("$.pendingVerificationCount").value(0))
+                .andExpect(jsonPath("$.healthIndicators").isEmpty());
         mockMvc.perform(get(LEADERBOARD_PATH).session(adminSession))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));

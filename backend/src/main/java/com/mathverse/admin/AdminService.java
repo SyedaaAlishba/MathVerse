@@ -70,7 +70,12 @@ public class AdminService {
     public AdminMonitoringResponse getMonitoringSnapshot() {
         Competition competition = competitionRepository.findFirstByOrderByCreatedAtDesc().orElse(null);
         if (competition == null) {
-            throw new com.mathverse.common.ResourceNotFoundException("No competition configured");
+            // No competition configured yet: return an empty monitoring snapshot
+            // instead of 404, so admin pages render "No Competition Available"
+            // without spurious 404 error responses.
+            return new AdminMonitoringResponse(
+                    null, null, null, false,
+                    null, 0, 0, 0, List.of());
         }
 
         String competitionStatus = competition.getStatus() != null ? competition.getStatus().name() : null;
