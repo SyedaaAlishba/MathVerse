@@ -11,10 +11,12 @@
 -- Transaction safety: the entire script runs in one transaction (BEGIN ... COMMIT).
 -- If any check or statement raises an error, the transaction aborts and every
 -- change made since BEGIN is rolled back -- including the temporary membership
--- GRANT mathverse_user TO neondb_owner WITH INHERIT FALSE, SET TRUE used for
--- table-level operations as the table owner. Run psql with ON_ERROR_STOP=1 so
--- that a failure stops execution immediately and psql exits with a nonzero
--- status; without ON_ERROR_STOP=1 psql would continue past errors.
+-- GRANT/SET ROLE/REVOKE/RESET ROLE cycle used for table-level operations as the
+-- table owner. The cycle is conditional: it runs when the script executor is not a
+-- PostgreSQL superuser (using session_user dynamically), and is skipped when the
+-- executor is a superuser. Run psql with ON_ERROR_STOP=1 so that a failure stops
+-- execution immediately and psql exits with a nonzero status; without
+-- ON_ERROR_STOP=1 psql would continue past errors.
 --
 -- Exact execution command:
 --   psql -X -v ON_ERROR_STOP=1 -v target_database=mathverse_staging -d mathverse_staging -f deployment/database/setup_application_role.sql
@@ -36,6 +38,31 @@ SELECT :'target_database' <> '' AND current_database() = :'target_database'
 \endif
 
 BEGIN;
+
+-- Determine whether the script executor is a PostgreSQL superuser.
+-- On Neon, the executor (session_user) is NOT a superuser (member of
+-- neon_superuser only), so the temporary membership GRANT/SET ROLE/REVOKE/RESET
+-- ROLE cycle is needed to safely apply table-level grants. On a true superuser,
+-- this cycle can be skipped entirely since the executor already has all
+-- privileges. The detection uses session_user dynamically instead of a hardcoded
+-- role name, making the script portable across Neon and standard PostgreSQL.
+SELECT rolsuper AS _is_superuser FROM pg_roles WHERE rolname = session_user
+\gset
+
+\if :_is_superuser
+-- Superuser path: the executor has full privileges. Skip the temporary
+-- membership GRANT/SET ROLE/REVOKE/RESET ROLE cycle. Table-level grants
+-- and validation blocks still execute (superuser has all privileges), but
+-- the explicit temporary membership cycle is omitted as it is unnecessary.
+\else
+-- Non-superuser path (e.g. Neon): use session_user dynamically for the
+-- temporary membership cycle. The GRANT/SET ROLE/REVOKE/RESET ROLE sequence
+-- preserves the exact same Neon behavior, with session_user replacing the
+-- formerly hardcoded neondb_owner reference, making the script portable across
+-- Neon and standard PostgreSQL deployments.
+GRANT mathverse_user TO session_user WITH INHERIT FALSE, SET TRUE;
+SET ROLE mathverse_user;
+\endif
 
 DO $$
 BEGIN
@@ -242,16 +269,16 @@ REVOKE ALL PRIVILEGES ON SCHEMA public FROM mathverse_deletion;
 GRANT USAGE ON SCHEMA public TO mathverse_deletion;
 
 -- Revoke all existing direct privileges on tables, sequences, and functions.
--- On Neon Postgre 16+ the tables are owned by mathverse_user (Flyway creator),
--- not by neondb_owner. Grant temporary SET ROLE capability so table-level
--- REVOKE/GRANT can execute as the table owner, then reset and revoke the
--- temporary membership. This distinguishes the temporary explicit membership
--- (SET TRUE, INHERIT FALSE, for this session only) from the automatic
--- cloud_admin-granted creator membership (SET FALSE, INHERIT FALSE) that
--- remains in place.
-GRANT mathverse_user TO neondb_owner WITH INHERIT FALSE, SET TRUE;
-SET ROLE mathverse_user;
-
+-- On Neon Postgre 16+ the tables are owned by mathverse_user (Flyway creator).
+-- The temporary explicit membership (SET TRUE, INHERIT FALSE) is granted by the
+-- executor via the conditional cycle below (GRANT/SET ROLE when executor is not a
+-- superuser, skipped when executor is a superuser). After the table-level grants,
+-- the temporary membership is revoked via grantor-specific REVOKE. This
+-- distinguishes the temporary explicit membership (SET TRUE, INHERIT FALSE, for
+-- this session only) from the automatic cloud_admin-granted creator membership
+-- (SET FALSE, INHERIT FALSE) that remains in place.
+-- Superusers skip the entire temporary membership cycle as they already have
+-- all privileges required for table-level operations.
 REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM mathverse_app;
 REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM mathverse_app;
 REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public FROM mathverse_app;
@@ -312,20 +339,28 @@ $$;
 
 -- Return to the original session user and revoke the temporary SET membership.
 -- PostgreSQL 16+ revocation is grantor-specific: REVOKE ... GRANTED BY
--- neondb_owner revokes only the membership grant made by neondb_owner -- the
--- temporary SET TRUE, INHERIT FALSE membership used for table-level operations
--- as mathverse_user. The automatic cloud_admin-granted creator membership
--- (SET FALSE, INHERIT FALSE, grantor = cloud_admin) is granted by a different
--- grantor and is NOT removed by this REVOKE; it remains in place. A plain
--- REVOKE without GRANTED BY defaults to the current revoker as grantor, so it
--- likewise never removes memberships granted by cloud_admin; those can be
+-- revokes only the membership grant made by the script executor (session_user)
+-- -- the temporary SET TRUE, INHERIT FALSE membership used for table-level
+-- operations as mathverse_user. The automatic cloud_admin-granted creator
+-- membership (SET FALSE, INHERIT FALSE, grantor = cloud_admin) is granted by a
+-- different grantor and is NOT removed by this REVOKE; it remains in place. A
+-- plain REVOKE without GRANTED BY defaults to the current revoker as grantor,
+-- so it likewise never removes memberships granted by cloud_admin; those can be
 -- removed only by cloud_admin or a superuser.
+\if :_is_superuser
+-- Superuser path: no temporary membership was granted, so there is nothing
+-- to revoke. Skip RESET ROLE and the grantor-specific REVOKE.
+\else
+-- Non-superuser path (e.g. Neon): revoke the temporary membership using
+-- session_user dynamically. The GRANTED BY clause ensures only the temporary
+-- grant made by the executor is removed, leaving the automatic
+-- cloud_admin-granted membership intact.
 RESET ROLE;
-REVOKE mathverse_user FROM neondb_owner GRANTED BY neondb_owner;
+REVOKE mathverse_user FROM session_user GRANTED BY session_user;
 
 -- Post-cleanup assertions: confirm the temporary membership is gone and the
 -- expected automatic membership remains.
---   * The temporary explicit membership granted by neondb_owner (SET TRUE,
+--   * The temporary explicit membership granted by session_user (SET TRUE,
 --     INHERIT FALSE) for this session's table-level operations must no longer
 --     exist.
 --   * No membership where mathverse_user is the granted role (roleid) may
@@ -342,11 +377,11 @@ BEGIN
     SELECT COUNT(*) INTO v_temporary_memberships
     FROM pg_auth_members m
     WHERE m.roleid = (SELECT oid FROM pg_roles WHERE rolname = 'mathverse_user')
-      AND m.member = (SELECT oid FROM pg_roles WHERE rolname = 'neondb_owner')
-      AND m.grantor = (SELECT oid FROM pg_roles WHERE rolname = 'neondb_owner');
+      AND m.member = (SELECT oid FROM pg_roles WHERE rolname = session_user)
+      AND m.grantor = (SELECT oid FROM pg_roles WHERE rolname = session_user);
 
     IF v_temporary_memberships <> 0 THEN
-        RAISE EXCEPTION 'Temporary SET membership of neondb_owner in mathverse_user was not revoked';
+        RAISE EXCEPTION 'Temporary SET membership of session_user in mathverse_user was not revoked';
     END IF;
 
     SELECT COUNT(*) INTO v_disallowed_memberships
@@ -359,6 +394,7 @@ BEGIN
     END IF;
 END
 $$;
+\endif
 
 -- Keep this post-migration grant step aligned with V31's deletion allowlist.
 DO $$
