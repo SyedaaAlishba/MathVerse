@@ -703,7 +703,9 @@ describe('AdminQuestionsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
 
     await waitFor(() => expect(archiveAdminQuestion).toHaveBeenCalledWith('question-1'));
-    expect(screen.getByText('Question archived.')).toBeInTheDocument();
+    // The success notification is set only after archiveAdminQuestion resolves, so wait for it
+    // to be rendered before asserting (avoids a premature DOM check).
+    await screen.findByText('Question archived.');
   });
 
   it('surfaces archive errors', async () => {
