@@ -496,9 +496,13 @@ describe('AdminTeamsPage', () => {
         reason: 'Security reset',
       });
     });
-    expect(screen.getByLabelText('New temporary password')).toHaveValue('');
-    expect(screen.getByLabelText('Confirm password')).toHaveValue('');
-    expect(screen.getByLabelText('Reason')).toHaveValue('');
+    // The component clears the password fields only after the reset promise
+    // resolves, so assert the cleared values once the state update has flushed.
+    await waitFor(() => {
+      expect(screen.getByLabelText('New temporary password')).toHaveValue('');
+      expect(screen.getByLabelText('Confirm password')).toHaveValue('');
+      expect(screen.getByLabelText('Reason')).toHaveValue('');
+    });
   });
 
   it('resets password and refreshes selected team details', async () => {

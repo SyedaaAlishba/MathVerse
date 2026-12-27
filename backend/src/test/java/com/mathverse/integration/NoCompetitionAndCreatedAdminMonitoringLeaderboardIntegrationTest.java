@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -84,11 +85,11 @@ class NoCompetitionAndCreatedAdminMonitoringLeaderboardIntegrationTest {
 
         mockMvc.perform(get(MONITORING_PATH).session(adminSession))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.competitionId").value(null))
-                .andExpect(jsonPath("$.competitionName").value(null))
-                .andExpect(jsonPath("$.competitionStatus").value(null))
+                .andExpect(jsonPath("$.competitionId").value(nullValue()))
+                .andExpect(jsonPath("$.competitionName").value(nullValue()))
+                .andExpect(jsonPath("$.competitionStatus").value(nullValue()))
                 .andExpect(jsonPath("$.globalPaused").value(false))
-                .andExpect(jsonPath("$.currentRound").doesNotExist())
+                .andExpect(jsonPath("$.currentRound").value(nullValue()))
                 .andExpect(jsonPath("$.participatingTeamCount").value(0))
                 .andExpect(jsonPath("$.submissionCount").value(0))
                 .andExpect(jsonPath("$.pendingVerificationCount").value(0))
@@ -110,7 +111,7 @@ class NoCompetitionAndCreatedAdminMonitoringLeaderboardIntegrationTest {
                 .andExpect(jsonPath("$.competitionName").value(COMPETITION_NAME))
                 .andExpect(jsonPath("$.competitionStatus").value("NOT_STARTED"))
                 .andExpect(jsonPath("$.globalPaused").value(false))
-                .andExpect(jsonPath("$.currentRound").doesNotExist())
+                .andExpect(jsonPath("$.currentRound").value(nullValue()))
                 .andExpect(jsonPath("$.participatingTeamCount").value(1))
                 .andExpect(jsonPath("$.submissionCount").value(0))
                 .andExpect(jsonPath("$.pendingVerificationCount").value(0))
