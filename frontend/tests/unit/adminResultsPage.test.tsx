@@ -311,6 +311,10 @@ async function renderPage() {
 
 async function renderLoaded() {
   await renderPage();
+  // Wait for each stage of the sequential async loading chain:
+  // competitions → overview → round results → table.
+  await screen.findByLabelText('Competition');
+  await screen.findByRole('heading', { name: 'MathVerse 2026' });
   await screen.findByRole('table', { name: 'Round team results' });
 }
 

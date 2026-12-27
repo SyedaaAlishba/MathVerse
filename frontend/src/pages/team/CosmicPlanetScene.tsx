@@ -1061,7 +1061,7 @@ export function CosmicPlanetScene({ isSuperOver, stageNumber }: CosmicPlanetScen
     const underShell = new THREE.Mesh(new THREE.SphereGeometry(1.455, 56, 44), surfaceMaterial);
     planetRoot.add(underShell);
 
-    const icosahedron = new THREE.IcosahedronGeometry(1.46, 0).toNonIndexed();
+    const icosahedron = new THREE.IcosahedronGeometry(1.46, 0);
     const positionAttribute = icosahedron.getAttribute('position');
     const fragments: Fragment[] = [];
     const fragmentMaterialMain = new THREE.MeshStandardMaterial({
