@@ -261,7 +261,7 @@ describe('AdminQuestionsPage', () => {
     vi.mocked(getAdminMonitoring).mockResolvedValue(monitoring);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByTestId('competition-name')).toHaveTextContent('MathVerse 2026');
+    await waitFor(() => expect(screen.getByTestId('competition-name')).toHaveTextContent('MathVerse 2026'));
   });
 
   it('shows No Competition Available with a create path when no competition exists', async () => {
@@ -671,8 +671,8 @@ describe('AdminQuestionsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mark READY' }));
 
     await waitFor(() => expect(markAdminQuestionReady).toHaveBeenCalledWith('question-1'));
-    expect(getAdminRoundQuestions).toHaveBeenCalledTimes(2); // list refreshed
-    expect(screen.getByText('Question marked READY.')).toBeInTheDocument();
+    await waitFor(() => expect(getAdminRoundQuestions).toHaveBeenCalledTimes(2)); // list refreshed
+    await waitFor(() => expect(screen.getByText('Question marked READY.')).toBeInTheDocument());
   });
 
   it('blocks Mark READY client-side when options are invalid and surfaces backend rejection', async () => {
