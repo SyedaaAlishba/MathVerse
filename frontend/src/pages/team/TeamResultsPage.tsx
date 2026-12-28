@@ -24,6 +24,7 @@ interface ResultsSnapshot {
 interface RoundProgressItem {
   roundNumber: number;
   state: 'completed' | 'active' | 'upcoming';
+  hasResult: boolean;
 }
 
 function errorMessage(error: ApiRequestError): string {
@@ -161,27 +162,46 @@ function qualificationBadge(status: TeamRoundResultView['qualification']['status
 
 /* -------------------------------------------------------- round progress */
 
-function RoundProgress({ items }: { items: RoundProgressItem[] }) {
+function RoundProgress({
+  items,
+  selectedRoundNumber,
+  onSelectRound,
+}: {
+  items: RoundProgressItem[];
+  selectedRoundNumber: number | null;
+  onSelectRound: (roundNumber: number) => void;
+}) {
   return (
-    <nav className="team-results-progress" aria-label="Round progress">
+    <nav className="team-results-progress" aria-label="Round selection">
       <ol className="team-results-progress__list">
-        {items.map((item) => (
-          <li
-            key={item.roundNumber}
-            className={`team-results-progress__item is-${item.state}`}
-            aria-current={item.state === 'active' ? 'step' : undefined}
-          >
-            <span className="team-results-progress__label">Round {item.roundNumber}</span>
-            <span className="team-results-progress__marker" aria-hidden="true">
-              {item.state === 'completed' && <CheckGlyph />}
-              {item.state === 'active' && <span className="team-results-progress__pulse" />}
-              {item.state === 'upcoming' && <span className="team-results-progress__ring" />}
-            </span>
-            <span className="team-results-progress__status">
-              {item.state === 'completed' ? 'Published' : item.state === 'active' ? 'Current' : 'Upcoming'}
-            </span>
-          </li>
-        ))}
+        {items.map((item) => {
+          const isSelected = selectedRoundNumber === item.roundNumber;
+          return (
+            <li
+              key={item.roundNumber}
+              className={`team-results-progress__item is-${item.state}${isSelected ? ' is-selected' : ''}`}
+              aria-current={item.state === 'active' ? 'step' : undefined}
+            >
+              <button
+                type="button"
+                className="team-results-progress__button"
+                disabled={!item.hasResult}
+                aria-pressed={isSelected}
+                onClick={() => onSelectRound(item.roundNumber)}
+              >
+                <span className="team-results-progress__label">Round {item.roundNumber}</span>
+                <span className="team-results-progress__marker" aria-hidden="true">
+                  {item.state === 'completed' && <CheckGlyph />}
+                  {item.state === 'active' && <span className="team-results-progress__pulse" />}
+                  {item.state === 'upcoming' && <span className="team-results-progress__ring" />}
+                </span>
+                <span className="team-results-progress__status">
+                  {item.state === 'completed' ? 'Published' : item.state === 'active' ? 'Current' : 'Upcoming'}
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ol>
     </nav>
   );
@@ -197,6 +217,7 @@ export function TeamResultsPage() {
   const [loadError, setLoadError] = useState<ApiRequestError | null>(null);
   const [refreshError, setRefreshError] = useState<ApiRequestError | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [selectedRoundNumber, setSelectedRoundNumber] = useState<number | null>(null);
   const hasSnapshotRef = useRef(false);
 
   useEffect(() => {
@@ -300,14 +321,22 @@ export function TeamResultsPage() {
     : null;
 
   const publishedRoundNumbers = new Set(results.map((result) => result.roundNumber));
+  const activeSelectedRound =
+    selectedRoundNumber !== null && publishedRoundNumbers.has(selectedRoundNumber)
+      ? selectedRoundNumber
+      : lastPublished?.roundNumber ?? null;
+  const selectedResult = activeSelectedRound !== null
+    ? results.find((result) => result.roundNumber === activeSelectedRound) ?? null
+    : null;
   const trackedRoundNumber = teamState?.participation?.status === 'ELIGIBLE'
     ? currentRound?.roundNumber ?? null
     : null;
   const roundProgress: RoundProgressItem[] = Array.from({ length: TOTAL_ROUNDS }, (_, index) => {
     const roundNumber = index + 1;
-    if (publishedRoundNumbers.has(roundNumber)) return { roundNumber, state: 'completed' };
-    if (roundNumber === trackedRoundNumber) return { roundNumber, state: 'active' };
-    return { roundNumber, state: 'upcoming' };
+    const hasResult = publishedRoundNumbers.has(roundNumber);
+    if (hasResult) return { roundNumber, state: 'completed', hasResult: true };
+    if (roundNumber === trackedRoundNumber) return { roundNumber, state: 'active', hasResult: false };
+    return { roundNumber, state: 'upcoming', hasResult: false };
   });
 
   return (
@@ -331,16 +360,6 @@ export function TeamResultsPage() {
             <h1 id="team-results-title" className="team-results-title">
               Round <span>Results</span>
             </h1>
-            <p className="team-results-intro__note">
-              Scores and qualification are shown only after publication by the competition team.
-            </p>
-          </div>
-          <div className="team-results-intro__trophy" aria-hidden="true">
-            <span className="team-results-intro__glow" />
-            <span className="team-results-intro__planet" />
-            <span className="team-results-intro__orbit team-results-intro__orbit--one" />
-            <span className="team-results-intro__orbit team-results-intro__orbit--two" />
-            <span className="team-results-intro__trophy-icon"><TrophyGlyph /></span>
           </div>
         </section>
 
@@ -351,7 +370,11 @@ export function TeamResultsPage() {
           </div>
         )}
 
-        <RoundProgress items={roundProgress} />
+        <RoundProgress
+          items={roundProgress}
+          selectedRoundNumber={activeSelectedRound}
+          onSelectRound={setSelectedRoundNumber}
+        />
 
         {competitionComplete && (
           <Card className="team-results-summary team-results-summary--complete" role="status">
@@ -405,7 +428,7 @@ export function TeamResultsPage() {
           </Card>
         )}
 
-        {results.length === 0 ? (
+        {!selectedResult ? (
           <Card className="team-results-empty" role="status">
             <span className="team-results-empty__scene" aria-hidden="true">
               <span className="team-results-empty__planet" />
@@ -419,7 +442,8 @@ export function TeamResultsPage() {
           </Card>
         ) : (
           <section className="team-results-list" aria-label="Published round results">
-            {results.map((result) => {
+            {(() => {
+              const result = selectedResult;
               const badge = qualificationBadge(result.qualification.status);
               const titleId = `team-results-round-${result.roundNumber}-title`;
               return (
@@ -479,7 +503,7 @@ export function TeamResultsPage() {
                   </dl>
                 </Card>
               );
-            })}
+            })()}
           </section>
         )}
 

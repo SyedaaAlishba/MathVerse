@@ -14,7 +14,7 @@
   min-height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: clamp(0.75rem, 1.8vw, 1.6rem) clamp(0.85rem, 3vw, 2.75rem) clamp(1rem, 2.4vw, 2rem);
+  padding: clamp(0.6rem, 1.4dvh, 1.35rem) clamp(1rem, 3.2vw, 2.75rem) clamp(0.75rem, 1.6dvh, 1.5rem);
   background:
     radial-gradient(ellipse 58% 42% at 50% -8%, rgba(var(--color-purple-700-rgb), 0.44), transparent 72%),
     radial-gradient(ellipse 42% 34% at 104% 16%, rgba(var(--color-accent-orange-rgb), 0.13), transparent 70%),
@@ -25,8 +25,8 @@
 }
 
 .team-room-content.team-results-content {
-  width: min(100%, 1180px);
-  gap: clamp(0.65rem, 1.6vh, 1.1rem);
+  width: min(100%, 1240px);
+  gap: clamp(0.42rem, 1dvh, 0.85rem);
 }
 
 .team-results-header,
@@ -42,10 +42,10 @@
 /* ----------------------------------------------------------------- header */
 
 .team-room-header.team-results-header {
-  min-height: 44px;
+  min-height: 52px;
   gap: 0.75rem;
   border-bottom: 1px solid rgba(var(--color-lavender-rgb), 0.22);
-  padding-bottom: 0.45rem;
+  padding-bottom: 0.55rem;
 }
 
 .team-results-brand {
@@ -107,24 +107,22 @@
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: clamp(1rem, 4vw, 3.5rem);
-  min-height: clamp(150px, 20vw, 205px);
-  margin: clamp(0.6rem, 2vh, 1.3rem) 0 clamp(0.25rem, 1vh, 0.6rem);
-  padding: clamp(0.5rem, 2vw, 1.2rem) clamp(0.25rem, 2vw, 1.5rem);
+  justify-content: flex-start;
+  margin: 0.1rem 0 0;
+  padding: 0.1rem 0;
 }
 
 .team-results-intro__copy {
   position: relative;
   z-index: 2;
   min-width: 0;
-  max-width: 46rem;
+  max-width: 48rem;
 }
 
 .team-results-eyebrow {
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.2rem;
   color: var(--color-lavender);
-  font-size: clamp(0.6rem, 1.1vw, 0.72rem);
+  font-size: clamp(0.6rem, 1vw, 0.7rem);
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -134,7 +132,7 @@
   margin: 0;
   color: var(--mv-text-primary);
   font-family: var(--mv-font-display);
-  font-size: clamp(2.2rem, 6vw, 4.1rem);
+  font-size: clamp(1.85rem, 4.2vw, 3.2rem);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 0.98;
@@ -151,99 +149,12 @@
 }
 
 .team-results-intro__note {
-  max-width: 52ch;
-  margin: clamp(0.5rem, 1.4vh, 0.8rem) 0 0;
+  max-width: 60ch;
+  margin: 0.25rem 0 0;
   color: var(--mv-text-secondary);
-  font-size: clamp(0.8rem, 1.35vw, 0.94rem);
-  line-height: 1.55;
+  font-size: clamp(0.78rem, 1.2vw, 0.88rem);
+  line-height: 1.4;
   text-wrap: pretty;
-}
-
-/* trophy over a ringed planet (pure CSS, decorative) */
-
-.team-results-intro__trophy {
-  position: relative;
-  display: grid;
-  width: clamp(160px, 22vw, 250px);
-  height: clamp(145px, 19vw, 215px);
-  flex: 0 0 auto;
-  place-items: center;
-}
-
-.team-results-intro__glow {
-  position: absolute;
-  inset: 6% 2% 10%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--color-purple-500-rgb), 0.4), transparent 66%);
-  filter: blur(22px);
-  pointer-events: none;
-}
-
-.team-results-intro__planet {
-  position: absolute;
-  right: -4%;
-  bottom: -18%;
-  width: 92%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 24%, rgba(var(--color-purple-500-rgb), 0.95) 0%, rgba(var(--color-purple-900-rgb), 0.98) 44%, rgba(var(--color-bg-rgb), 1) 76%),
-    var(--color-bg);
-  box-shadow:
-    inset -22px -30px 54px rgba(var(--color-bg-rgb), 0.9),
-    inset 8px 10px 30px rgba(var(--color-purple-400-rgb), 0.28),
-    0 0 64px rgba(var(--color-purple-500-rgb), 0.4),
-    0 24px 50px rgba(var(--color-bg-rgb), 0.75);
-  pointer-events: none;
-}
-
-.team-results-intro__planet::after {
-  position: absolute;
-  inset: 18% 6% auto;
-  height: 34%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 30% 30%, rgba(var(--color-purple-300-rgb), 0.35), transparent 70%);
-  content: "";
-  filter: blur(6px);
-}
-
-.team-results-intro__orbit {
-  position: absolute;
-  z-index: 1;
-  top: 62%;
-  left: 50%;
-  width: 136%;
-  height: 44%;
-  border: 1px solid rgba(var(--color-accent-orange-rgb), 0.55);
-  border-radius: 50%;
-  box-shadow: 0 0 22px rgba(var(--color-accent-orange-rgb), 0.28);
-  pointer-events: none;
-  transform: translate(-50%, -50%) rotate(-16deg);
-}
-
-.team-results-intro__orbit--two {
-  width: 118%;
-  height: 33%;
-  border-color: rgba(var(--color-lavender-rgb), 0.28);
-  box-shadow: none;
-  transform: translate(-50%, -50%) rotate(14deg);
-}
-
-.team-results-intro__trophy-icon {
-  position: relative;
-  z-index: 2;
-  display: block;
-  width: clamp(62px, 8.5vw, 100px);
-  color: var(--color-accent-orange);
-  filter: drop-shadow(0 0 26px rgba(var(--color-accent-orange-rgb), 0.6));
-  animation: team-results-trophy-float 7s ease-in-out infinite alternate;
-  transform: translateY(-18%);
-}
-
-.team-results-intro__trophy-icon svg {
-  display: block;
-  width: 100%;
-  height: auto;
 }
 
 /* ------------------------------------------------------------------ alert */
@@ -292,18 +203,36 @@
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 44px;
+}
+
+.team-results-progress__button {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
   align-items: center;
   justify-content: center;
   gap: clamp(0.3rem, 0.8vw, 0.55rem);
   border: 1px solid transparent;
   border-radius: var(--mv-radius-pill);
-  padding: 0.32rem clamp(0.4rem, 1vw, 0.8rem);
+  padding: 0.26rem clamp(0.4rem, 1vw, 0.8rem);
+  background: transparent;
   color: var(--mv-text-muted);
-  font-size: clamp(0.7rem, 1.3vw, 0.88rem);
+  font-size: clamp(0.7rem, 1.25vw, 0.86rem);
   font-weight: 650;
   letter-spacing: 0.01em;
   white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--mv-duration-fast) var(--mv-ease-standard),
+    border-color var(--mv-duration-fast) var(--mv-ease-standard),
+    box-shadow var(--mv-duration-fast) var(--mv-ease-standard),
+    color var(--mv-duration-fast) var(--mv-ease-standard);
+}
+
+.team-results-progress__button:disabled {
+  cursor: default;
 }
 
 .team-results-progress__label {
@@ -311,11 +240,17 @@
   text-overflow: ellipsis;
 }
 
-.team-results-progress__item.is-completed {
+.team-results-progress__item.is-completed .team-results-progress__button {
   color: var(--mv-text-primary);
 }
 
-.team-results-progress__item.is-active {
+.team-results-progress__item.is-completed .team-results-progress__button:hover:not(:disabled) {
+  border-color: rgba(var(--color-lavender-rgb), 0.35);
+  background: rgba(var(--color-purple-700-rgb), 0.24);
+}
+
+.team-results-progress__item.is-active .team-results-progress__button,
+.team-results-progress__item.is-selected .team-results-progress__button {
   border-color: rgba(var(--color-purple-400-rgb), 0.72);
   background: linear-gradient(135deg, rgba(var(--color-purple-700-rgb), 0.6) 0%, rgba(var(--color-purple-500-rgb), 0.3) 100%);
   box-shadow:
@@ -396,17 +331,17 @@
 
 .team-results-summary.mv-card {
   display: flex;
-  align-items: flex-start;
-  gap: clamp(0.8rem, 2vw, 1.25rem);
-  border-radius: clamp(16px, 1.8vw, 22px);
-  padding: clamp(0.9rem, 2.4vw, 1.5rem) clamp(1.1rem, 2.6vw, 1.75rem);
+  align-items: center;
+  gap: clamp(0.7rem, 1.6vw, 1rem);
+  border-radius: clamp(14px, 1.6vw, 18px);
+  padding: clamp(0.65rem, 1.3vw, 0.9rem) clamp(0.9rem, 2vw, 1.35rem);
   border-color: rgba(var(--color-lavender-rgb), 0.32);
   background:
     radial-gradient(ellipse 46% 90% at 0% 0%, rgba(var(--color-purple-500-rgb), 0.2), transparent 70%),
     linear-gradient(130deg, rgba(var(--color-purple-900-rgb), 0.58) 0%, rgba(var(--color-neutral-deep-rgb), 0.9) 65%, rgba(var(--color-purple-900-rgb), 0.45) 100%);
   box-shadow:
     0 0 0 1px rgba(var(--color-purple-500-rgb), 0.14),
-    0 14px 34px rgba(var(--color-bg-rgb), 0.5),
+    0 12px 28px rgba(var(--color-bg-rgb), 0.5),
     inset 0 1px 0 rgba(var(--color-text-rgb), 0.1);
 }
 
@@ -439,7 +374,7 @@
 
 .team-results-summary__emblem {
   display: grid;
-  width: clamp(44px, 5.4vw, 56px);
+  width: clamp(38px, 4.4vw, 46px);
   aspect-ratio: 1;
   flex: 0 0 auto;
   place-items: center;
@@ -475,20 +410,20 @@
 }
 
 .team-results-summary__body h2 {
-  margin: 0.6rem 0 0.3rem;
+  margin: 0.3rem 0 0.15rem;
   color: var(--mv-text-primary);
   font-family: var(--mv-font-display);
-  font-size: clamp(1.02rem, 1.9vw, 1.28rem);
+  font-size: clamp(0.98rem, 1.7vw, 1.18rem);
   font-weight: 750;
   letter-spacing: -0.015em;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .team-results-summary__body p {
-  margin: 0.2rem 0 0;
+  margin: 0.12rem 0 0;
   color: var(--mv-text-secondary);
-  font-size: clamp(0.8rem, 1.35vw, 0.9rem);
-  line-height: 1.5;
+  font-size: clamp(0.78rem, 1.25vw, 0.86rem);
+  line-height: 1.4;
 }
 
 .team-results-next-round {
@@ -505,14 +440,14 @@
 
 .team-results-list {
   display: grid;
-  gap: clamp(0.85rem, 2vh, 1.25rem);
+  gap: clamp(0.65rem, 1.2vh, 0.9rem);
 }
 
 .team-results-card.mv-card {
   position: relative;
   overflow: hidden;
-  border-radius: clamp(18px, 2vw, 26px);
-  padding: clamp(1rem, 3vw, 1.9rem);
+  border-radius: clamp(16px, 1.8vw, 22px);
+  padding: clamp(0.85rem, 1.8vw, 1.25rem) clamp(1rem, 2.2vw, 1.5rem);
   border-color: rgba(var(--color-purple-400-rgb), 0.42);
   background:
     radial-gradient(ellipse 58% 46% at 100% 0%, rgba(var(--color-purple-400-rgb), 0.22), transparent 72%),
@@ -565,14 +500,14 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: clamp(0.75rem, 2vw, 1.15rem);
-  margin-bottom: clamp(0.9rem, 2.2vw, 1.4rem);
+  gap: clamp(0.65rem, 1.6vw, 1rem);
+  margin-bottom: clamp(0.65rem, 1.4vw, 0.95rem);
 }
 
 .team-results-card__trophy {
   display: grid;
-  width: clamp(52px, 6vw, 68px);
-  height: clamp(58px, 6.8vw, 76px);
+  width: clamp(42px, 4.8vw, 52px);
+  height: clamp(46px, 5.2vw, 58px);
   place-items: center;
   background: linear-gradient(165deg, rgba(var(--color-purple-700-rgb), 0.9) 0%, rgba(var(--color-purple-900-rgb), 0.95) 55%, rgba(var(--color-neutral-deep-rgb), 0.98) 100%);
   clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
@@ -660,7 +595,7 @@
 .team-results-scores {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(0.55rem, 1.4vw, 0.85rem);
+  gap: clamp(0.45rem, 1vw, 0.65rem);
   margin: 0;
 }
 
@@ -668,10 +603,10 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: clamp(0.6rem, 1.6vw, 0.95rem);
+  gap: clamp(0.55rem, 1.3vw, 0.85rem);
   border: 1px solid rgba(var(--color-lavender-rgb), 0.22);
   border-radius: clamp(12px, 1.4vw, 16px);
-  padding: clamp(0.6rem, 1.5vw, 0.9rem) clamp(0.7rem, 1.8vw, 1.05rem);
+  padding: clamp(0.48rem, 1.1vw, 0.68rem) clamp(0.65rem, 1.5vw, 0.95rem);
   background:
     radial-gradient(ellipse 70% 90% at 0% 0%, rgba(var(--color-purple-500-rgb), 0.16), transparent 62%),
     linear-gradient(140deg, rgba(var(--color-purple-900-rgb), 0.4) 0%, rgba(var(--color-neutral-deep-rgb), 0.64) 100%);
@@ -686,7 +621,7 @@
 
 .team-results-metric__icon {
   display: grid;
-  width: clamp(40px, 5vw, 52px);
+  width: clamp(36px, 4.2vw, 44px);
   aspect-ratio: 1;
   flex: 0 0 auto;
   place-items: center;
@@ -731,11 +666,11 @@
 }
 
 .team-results-metric dd {
-  margin: 0.18rem 0 0;
+  margin: 0.12rem 0 0;
   overflow-wrap: anywhere;
   color: var(--mv-text-primary);
   font-family: var(--mv-font-display);
-  font-size: clamp(1.18rem, 2.7vw, 1.8rem);
+  font-size: clamp(1.1rem, 2.2vw, 1.55rem);
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   line-height: 1.05;
@@ -841,10 +776,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.6rem, 1.6vw, 1rem);
+  gap: clamp(0.45rem, 1.2vw, 0.75rem);
   flex-wrap: wrap;
-  margin-top: clamp(0.6rem, 2vh, 1.4rem);
-  padding-bottom: 0.35rem;
+  margin-top: clamp(0.2rem, 0.8vh, 0.5rem);
+  padding-bottom: 0.2rem;
   color: var(--mv-text-muted);
 }
 
@@ -852,18 +787,18 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(0.6rem, 1.8vw, 1.1rem);
+  gap: clamp(0.6rem, 1.6vw, 1rem);
 }
 
 .team-results-action {
   display: inline-flex;
-  min-height: clamp(46px, 6.6vh, 56px);
+  min-height: clamp(40px, 5.4vh, 46px);
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
   border: 1px solid transparent;
   border-radius: var(--mv-radius-pill);
-  padding: 0 clamp(1.15rem, 3.4vw, 2.1rem);
+  padding: 0 clamp(1.1rem, 2.8vw, 1.85rem);
   color: var(--mv-text-primary);
   font-size: clamp(0.84rem, 1.5vw, 0.98rem);
   font-weight: 700;
@@ -945,15 +880,6 @@
     grid-column: 2;
     justify-self: start;
   }
-
-  .team-results-intro {
-    min-height: 0;
-  }
-
-  .team-results-intro__trophy {
-    width: clamp(130px, 24vw, 190px);
-    height: clamp(120px, 21vw, 175px);
-  }
 }
 
 @media (max-width: 720px), (max-height: 620px) {
@@ -963,7 +889,7 @@
   }
 
   .team-results-intro {
-    gap: 1rem;
+    gap: 0.5rem;
   }
 
   .team-results-intro__note {
@@ -976,26 +902,8 @@
     align-items: flex-start;
   }
 
-  .team-results-intro__trophy {
-    position: absolute;
-    top: -0.4rem;
-    right: -0.6rem;
-    width: 96px;
-    height: 92px;
-    opacity: 0.65;
-  }
-
-  .team-results-intro__copy {
-    padding-right: 2.5rem;
-  }
-
-  .team-results-intro__planet {
-    right: 0;
-    width: 100%;
-  }
-
   .team-results-title {
-    font-size: clamp(2rem, 10vw, 2.9rem);
+    font-size: clamp(1.85rem, 9vw, 2.6rem);
   }
 }
 
@@ -1027,7 +935,7 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .team-results-progress__item {
+  .team-results-progress__button {
     flex-direction: column;
     gap: 0.2rem;
     min-height: 52px;
@@ -1075,15 +983,6 @@
 }
 
 /* ---------------------------------------------------------------- motion */
-
-@keyframes team-results-trophy-float {
-  from {
-    transform: translateY(-18%) rotate(-2deg);
-  }
-  to {
-    transform: translateY(-24%) rotate(2deg);
-  }
-}
 
 @keyframes team-results-pulse {
   0% {

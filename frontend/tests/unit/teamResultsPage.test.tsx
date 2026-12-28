@@ -103,7 +103,7 @@ describe('TeamResultsPage', () => {
     expect(screen.queryByText(/Next round:/)).not.toBeInTheDocument();
   });
 
-  it('shows Rounds 1 and 2 when the backend omits unplayed rounds after Round 2 elimination', async () => {
+  it('shows Rounds 1 and 2 via round selection when the backend omits unplayed rounds after Round 2 elimination', async () => {
     vi.mocked(getTeamResults).mockResolvedValue([
       result(1, 900, 900, 'QUALIFIED', 810),
       result(2, 400, 1300, 'ELIMINATED', 1620),
@@ -112,8 +112,13 @@ describe('TeamResultsPage', () => {
     renderResults();
 
     expect(await screen.findByText('Qualification ended after Round 2.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Round 1' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Round 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Round 1' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Round 1/i }));
+    expect(screen.getByRole('heading', { name: 'Round 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Round 2' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Round 3/i })).toBeDisabled();
     expect(screen.queryByRole('heading', { name: 'Round 3' })).not.toBeInTheDocument();
   });
 
@@ -128,7 +133,7 @@ describe('TeamResultsPage', () => {
     expect(screen.queryByRole('heading', { name: 'Round 2' })).not.toBeInTheDocument();
   });
 
-  it('keeps each backend-published round visible as a qualified team progresses', async () => {
+  it('keeps each backend-published round selectable as a qualified team progresses', async () => {
     vi.mocked(getTeamResults).mockResolvedValue([
       result(1, 900, 900, 'QUALIFIED', 810),
       result(2, 800, 1700, 'QUALIFIED', 1620),
@@ -138,10 +143,13 @@ describe('TeamResultsPage', () => {
     renderResults();
 
     expect(await screen.findByText('Qualification confirmed after Round 3.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Round 3' })).toBeInTheDocument();
     for (const roundNumber of [1, 2, 3]) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`Round ${roundNumber}`, 'i') }));
       expect(screen.getByRole('heading', { name: `Round ${roundNumber}` })).toBeInTheDocument();
     }
     expect(screen.getByText(/Next round: Round 4/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Round 4/i })).toBeDisabled();
     expect(screen.queryByRole('heading', { name: 'Round 4' })).not.toBeInTheDocument();
   });
 
@@ -157,8 +165,9 @@ describe('TeamResultsPage', () => {
     expect(await screen.findByRole('heading', { name: 'Competition Ended' })).toBeInTheDocument();
     expect(screen.getByText('The four-round competition has finished. Your final published results are below.')).toBeInTheDocument();
     expect(screen.getByText(/latest qualification decision is qualified after Round 3/i)).toBeInTheDocument();
-    expect(screen.getAllByText('800')).toHaveLength(2);
+    expect(screen.getByText('800')).toBeInTheDocument();
     for (const roundNumber of [1, 2, 3, 4]) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`Round ${roundNumber}`, 'i') }));
       expect(screen.getByRole('heading', { name: `Round ${roundNumber}` })).toBeInTheDocument();
     }
   });

@@ -11,9 +11,11 @@
 .team-super-over-shell {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   isolation: isolate;
-  overflow: hidden;
-  padding: clamp(1rem, 4vw, 3rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: clamp(0.85rem, 2.4vw, 2rem) clamp(1rem, 3.2vw, 2.75rem);
   background:
     radial-gradient(ellipse at 12% 12%, rgba(var(--color-purple-700-rgb), 0.22), transparent 32rem),
     radial-gradient(ellipse at 88% 78%, rgba(var(--color-purple-500-rgb), 0.14), transparent 30rem),
@@ -290,7 +292,7 @@
 .nav-panel__legend__dot {
   width: 7px;
   height: 7px;
-  border-radius: 50;
+  border-radius: 50%;
 }
 
 .nav-panel__legend__dot--easy {

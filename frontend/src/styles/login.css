@@ -8,13 +8,13 @@
 /* .login-shell {
   position: relative;
   display: grid;
-  height: 100vh;
-  height: 100dvh;
-  max-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
   isolation: isolate;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   place-items: center;
-  padding: clamp(0.75rem, 2.5vw, 2.5rem);
+  padding: clamp(0.65rem, 1.8dvh, 2rem) clamp(0.75rem, 2.5vw, 2.5rem);
   background:
     radial-gradient(ellipse 72% 58% at 74% -16%, rgba(var(--color-purple-900-rgb), 0.50), transparent 64%),
     radial-gradient(ellipse 62% 52% at -4% 106%, rgba(var(--color-purple-700-rgb), 0.30), transparent 66%),
@@ -891,13 +891,13 @@
 .login-shell {
   position: relative;
   display: grid;
-  height: 100vh;
-  height: 100dvh;
-  max-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
   isolation: isolate;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   place-items: center;
-  padding: clamp(0.75rem, 2.5vw, 2.5rem);
+  padding: clamp(0.65rem, 1.8dvh, 2rem) clamp(0.75rem, 2.5vw, 2.5rem);
   background:
     radial-gradient(ellipse 72% 58% at 74% -16%, rgba(var(--color-purple-900-rgb), 0.50), transparent 64%),
     radial-gradient(ellipse 62% 52% at -4% 106%, rgba(var(--color-purple-700-rgb), 0.30), transparent 66%),

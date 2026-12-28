@@ -1,6 +1,7 @@
 /* Admin layout: professional, clean, token-driven. Less decorative than Team Portal. */
 .admin-shell {
   min-height: 100vh;
+  overflow-x: hidden;
   background:
     radial-gradient(circle at top right, rgba(var(--color-purple-900-rgb), 0.35), transparent 28%),
     linear-gradient(180deg, rgba(var(--color-purple-900-rgb), 0.08), transparent 22%),

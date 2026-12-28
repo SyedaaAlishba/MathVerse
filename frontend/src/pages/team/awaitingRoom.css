@@ -2,12 +2,12 @@
   position: relative;
   display: flex;
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 600px;
+  min-height: 100vh;
+  min-height: 100dvh;
   isolation: isolate;
-  overflow: hidden;
-  padding: clamp(0.9rem, 2.4vw, 2rem) clamp(1rem, 4vw, 3.5rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: clamp(0.55rem, 1.2dvh, 1.15rem) clamp(1rem, 3.2vw, 2.75rem);
   background:
     radial-gradient(ellipse 52% 64% at 50% 49%, rgba(var(--color-purple-900-rgb), 0.3), transparent 76%),
     radial-gradient(ellipse 72% 54% at 72% -12%, rgba(var(--color-purple-700-rgb), 0.34), transparent 70%),
@@ -25,7 +25,7 @@
   height: 100%;
   min-height: 0;
   flex-direction: column;
-  gap: clamp(0.75rem, 1.5vh, 1.25rem);
+  gap: clamp(0.5rem, 1.1vh, 0.9rem);
   margin: 0 auto;
 }
 
@@ -35,9 +35,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 56px;
+  min-height: 48px;
   border-bottom: 1px solid rgba(var(--color-lavender-rgb), 0.18);
-  padding: 0 0 0.6rem;
+  padding: 0 0 0.45rem;
 }
 
 .team-room-brand {
@@ -49,7 +49,7 @@
 
 .team-room-brand .team-room-logo {
   width: auto;
-  height: clamp(38px, 6vh, 58px);
+  height: clamp(36px, 5vh, 48px);
   flex: 0 0 auto;
   object-fit: contain;
   filter: drop-shadow(0 5px 12px rgba(var(--color-purple-500-rgb), 0.25));
@@ -105,15 +105,15 @@
   display: grid;
   min-width: 0;
   height: 100%;
-  min-height: 500px;
+  min-height: clamp(380px, 54vh, 500px);
   place-items: center;
 }
 
 .team-room-scene-heading {
   position: absolute;
   z-index: 3;
-  top: clamp(0.8rem, 4vh, 2.6rem);
-  left: clamp(0.2rem, 2.6vw, 2rem);
+  top: clamp(0.5rem, 2vh, 1.4rem);
+  left: clamp(0.2rem, 2.2vw, 1.6rem);
   width: min(88%, 31rem);
   pointer-events: none;
 }
@@ -214,11 +214,11 @@
   position: relative;
   z-index: 1;
   display: grid;
-  width: min(100%, 680px);
-  height: min(100%, 680px);
+  width: min(100%, 56vh, 520px);
+  width: min(100%, 56dvh, 520px);
   aspect-ratio: 1;
   place-items: center;
-  transform: translateY(3%);
+  transform: translateY(2%);
 }
 
 .team-room-planet__control {
@@ -374,7 +374,7 @@
   justify-self: end;
   border: 1px solid rgba(var(--color-lavender-rgb), 0.3);
   border-radius: 1.125rem;
-  padding: clamp(1rem, 2vw, 1.45rem);
+  padding: clamp(0.75rem, 1.5dvh, 1.25rem) clamp(0.9rem, 1.8vw, 1.35rem);
   background:
     radial-gradient(ellipse 85% 70% at 100% 0%, rgba(var(--color-purple-700-rgb), 0.2), transparent 70%),
     linear-gradient(145deg, rgba(var(--color-purple-900-rgb), 0.36), rgba(var(--color-neutral-deep-rgb), 0.94) 56%);
@@ -478,7 +478,7 @@
 .team-room-details {
   display: grid;
   gap: 0;
-  margin: 1rem 0 0;
+  margin: clamp(0.65rem, 1.2dvh, 0.9rem) 0 0;
 }
 
 .team-room-details > div {
@@ -487,7 +487,7 @@
   align-items: start;
   gap: 0.75rem;
   border-top: 1px solid rgba(var(--color-lavender-rgb), 0.15);
-  padding: 0.66rem 0;
+  padding: clamp(0.42rem, 0.8dvh, 0.62rem) 0;
 }
 
 .team-room-details dt {
@@ -562,13 +562,13 @@
 }
 
 .team-room-briefing {
-  margin-top: 0.95rem;
+  margin-top: clamp(0.55rem, 1dvh, 0.85rem);
   border-top: 1px solid rgba(var(--color-lavender-rgb), 0.19);
 }
 
 .team-room-briefing summary {
   display: flex;
-  min-height: 48px;
+  min-height: 40px;
   align-items: center;
   gap: 0.65rem;
   color: var(--mv-text-primary);
@@ -755,7 +755,7 @@
 }
 
 .team-room-planet-loading {
-  width: min(100%, 680px);
+  width: min(100%, 56dvh, 520px);
   aspect-ratio: 1;
   border-radius: 50%;
   background:

@@ -15,18 +15,20 @@
   min-height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: clamp(0.75rem, 1.8vw, 1.6rem) clamp(0.85rem, 3vw, 2.75rem) clamp(1rem, 2.4vw, 2rem);
+  padding: clamp(0.6rem, 1.4dvh, 1.35rem) clamp(1rem, 3.2vw, 2.75rem) clamp(0.75rem, 1.6dvh, 1.5rem);
   background:
-    radial-gradient(ellipse 64% 42% at 50% -10%, rgba(var(--color-purple-700-rgb), 0.42), transparent 72%),
-    radial-gradient(ellipse 44% 40% at 104% 26%, rgba(var(--color-purple-400-rgb), 0.26), transparent 72%),
-    radial-gradient(ellipse 46% 42% at -6% 74%, rgba(var(--color-purple-300-rgb), 0.22), transparent 70%),
-    radial-gradient(ellipse 78% 54% at 50% 116%, rgba(var(--color-purple-900-rgb), 0.62), transparent 74%),
+    radial-gradient(ellipse 58% 40% at 50% -8%, rgba(var(--color-purple-700-rgb), 0.46), transparent 72%),
+    radial-gradient(ellipse 42% 30% at 50% 7%, rgba(var(--color-purple-400-rgb), 0.16), transparent 70%),
+    radial-gradient(ellipse 42% 36% at 104% 22%, rgba(var(--color-accent-pink-rgb), 0.12), transparent 72%),
+    radial-gradient(ellipse 44% 40% at -8% 58%, rgba(var(--color-purple-300-rgb), 0.24), transparent 70%),
+    radial-gradient(ellipse 46% 40% at 108% 78%, rgba(var(--color-purple-400-rgb), 0.24), transparent 72%),
+    radial-gradient(ellipse 80% 54% at 50% 116%, rgba(var(--color-purple-900-rgb), 0.62), transparent 74%),
     var(--mv-bg-canvas);
 }
 
 .team-room-content.team-leaderboard-content {
-  width: min(100%, 1180px);
-  gap: clamp(0.5rem, 1.3vh, 1rem);
+  width: min(100%, 1240px);
+  gap: clamp(0.6rem, 1.3vh, 1rem);
 }
 
 /* Only the standings panel flexes: chrome keeps its natural size and the
@@ -43,10 +45,10 @@
 /* ----------------------------------------------------------------- header */
 
 .team-room-header.team-leaderboard-header {
-  min-height: 44px;
+  min-height: 52px;
   gap: 0.75rem;
   border-bottom: 1px solid rgba(var(--color-lavender-rgb), 0.22);
-  padding-bottom: 0.45rem;
+  padding-bottom: 0.55rem;
 }
 
 .team-leaderboard-brand {
@@ -109,15 +111,39 @@
 /* ----------------------------------------------------------------- intro */
 
 .team-leaderboard-intro {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
-  margin: clamp(0.35rem, 1.4vh, 0.9rem) 0 clamp(0.15rem, 0.8vh, 0.45rem);
+  margin: clamp(0.6rem, 2vh, 1.3rem) 0 clamp(0.25rem, 1vh, 0.6rem);
   text-align: center;
 }
 
+/* Soft violet galaxy bloom sitting behind the heading — gentle, never harsh. */
+.team-leaderboard-intro::before {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: min(100%, 820px);
+  height: clamp(150px, 22vw, 270px);
+  background:
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(var(--color-purple-500-rgb), 0.2) 0%,
+      rgba(var(--color-purple-700-rgb), 0.1) 46%,
+      transparent 72%
+    );
+  content: "";
+  filter: blur(28px);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
 .team-leaderboard-intro__row {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -126,7 +152,7 @@
 
 .team-leaderboard-intro__trophy {
   display: block;
-  width: clamp(40px, 5.5vw, 64px);
+  width: clamp(46px, 6.5vw, 76px);
   flex: 0 0 auto;
   color: var(--color-accent-orange);
   filter: drop-shadow(0 0 16px rgba(var(--color-accent-orange-rgb), 0.55));
@@ -139,33 +165,23 @@
   height: auto;
 }
 
+/* Heading sits directly on the cosmic canvas — no box, panel or glass plate. */
 .team-leaderboard-intro__banner {
   position: relative;
-  padding: clamp(0.45rem, 1.5vh, 0.8rem) clamp(1.3rem, 4.5vw, 3.25rem);
-  background:
-    linear-gradient(
-      135deg,
-      rgba(var(--color-purple-900-rgb), 0.72) 0%,
-      rgba(var(--color-purple-700-rgb), 0.44) 52%,
-      rgba(var(--color-purple-400-rgb), 0.34) 100%
-    );
-  box-shadow:
-    0 0 0 1px rgba(var(--color-purple-500-rgb), 0.28),
-    0 0 42px rgba(var(--color-purple-500-rgb), 0.45),
-    inset 0 1px 0 rgba(var(--color-text-rgb), 0.28),
-    inset 0 -14px 30px rgba(var(--color-bg-rgb), 0.35);
-  backdrop-filter: blur(14px);
 }
 
 .team-leaderboard-intro__banner h1 {
   margin: 0;
-  color: var(--mv-text-primary);
+  background: linear-gradient(100deg, #FFFFFF 0%, #D6C5FF 35%, #B99AFB 65%, #FFC16B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   font-family: var(--mv-font-display);
-  font-size: clamp(1.6rem, 4.2vw, 2.7rem);
+  font-size: clamp(2.2rem, 6vw, 4.1rem);
   font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.02;
-  text-shadow: 0 2px 22px rgba(var(--color-purple-400-rgb), 0.65);
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  text-shadow: 0 4px 18px rgba(var(--color-lavender-rgb), 0.28);
 }
 
 .team-leaderboard-eyebrow {
@@ -285,7 +301,7 @@
   position: relative;
   display: flex;
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 180px;
   max-height: 860px;
   flex-direction: column;
   overflow: hidden;
@@ -743,13 +759,13 @@
   }
 
   .team-leaderboard-intro__trophy {
-    width: clamp(34px, 9vw, 48px);
+    width: clamp(38px, 9vw, 54px);
   }
 }
 
 /* Short laptop viewports: trim the surrounding chrome so the leaderboard
  * panel — the visual centerpiece — keeps maximum height. */
-@media (max-height: 760px) and (min-width: 721px) {
+@media (max-height: 680px) and (min-width: 721px) {
   .team-room-shell.team-leaderboard-shell {
     padding-block: clamp(0.5rem, 1.2vh, 0.9rem);
   }
@@ -764,16 +780,12 @@
     margin-bottom: 0;
   }
 
-  .team-leaderboard-intro__banner {
-    padding-block: clamp(0.3rem, 1vh, 0.5rem);
-  }
-
   .team-leaderboard-intro__banner h1 {
-    font-size: clamp(1.4rem, 3.2vw, 2.05rem);
+    font-size: clamp(1.9rem, 4.2vw, 3rem);
   }
 
   .team-leaderboard-intro__trophy {
-    width: clamp(34px, 4.4vw, 48px);
+    width: clamp(38px, 5vw, 54px);
   }
 
   .team-leaderboard-intro__note {

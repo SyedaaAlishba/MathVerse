@@ -23,7 +23,8 @@
   height: auto;
   min-height: 100svh;
   isolation: isolate;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   padding: clamp(0.7rem, 1.6vw, 1.35rem) clamp(0.85rem, 3vw, 2.6rem) clamp(1.2rem, 3vw, 2.4rem);
   background:
     radial-gradient(ellipse 70% 48% at 50% -16%, rgba(var(--color-purple-700-rgb), 0.4), transparent 70%),
@@ -1036,7 +1037,7 @@
 .competition-question-card {
   display: flex;
   min-width: 0;
-  min-height: clamp(430px, 60vh, 640px);
+  min-height: clamp(340px, 56dvh, 580px);
   flex-direction: column;
   overflow: hidden;
   padding: clamp(1.05rem, 2vw, 1.8rem) clamp(1.05rem, 2.2vw, 2rem) clamp(1rem, 1.8vw, 1.5rem);
