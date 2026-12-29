@@ -305,7 +305,51 @@ export function TeamLeaderboardPage() {
                     key={entry.teamId}
                     className={`team-leaderboard-entry${isCurrentTeam ? ' is-current-team' : ''}${podiumClass(entry.rank)}`}
                   >
-                    <span className="team-leaderboard-entry__rank">{entry.rank}</span>
+                    <span className="team-leaderboard-entry__rank">
+                      {entry.rank === 1 && (
+                        <svg
+                          className="team-leaderboard-entry__laurel"
+                          viewBox="0 0 72 44"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <defs>
+                            <linearGradient id="mv-laurel-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                              <stop offset="0%" stopColor="#FFF3B0" />
+                              <stop offset="50%" stopColor="#F5B841" />
+                              <stop offset="100%" stopColor="#B86B14" />
+                            </linearGradient>
+                          </defs>
+                          {/* Left laurel branch */}
+                          <path
+                            d="M21 35 C12 31, 9 21, 13 10"
+                            fill="none"
+                            stroke="url(#mv-laurel-gold)"
+                            strokeWidth="1.4"
+                            strokeLinecap="round"
+                          />
+                          <ellipse cx="10.5" cy="25" rx="3.2" ry="1.6" transform="rotate(-35 10.5 25)" fill="url(#mv-laurel-gold)" />
+                          <ellipse cx="9.5" cy="19" rx="3.2" ry="1.6" transform="rotate(-15 9.5 19)" fill="url(#mv-laurel-gold)" />
+                          <ellipse cx="11" cy="13" rx="3" ry="1.5" transform="rotate(15 11 13)" fill="url(#mv-laurel-gold)" />
+                          <ellipse cx="14.5" cy="8.5" rx="2.8" ry="1.4" transform="rotate(42 14.5 8.5)" fill="url(#mv-laurel-gold)" />
+                          <ellipse cx="15" cy="29.5" rx="3" ry="1.5" transform="rotate(-55 15 29.5)" fill="url(#mv-laurel-gold)" />
+                          {/* Right laurel branch */}
+                          <path
+                            d="M51 35 C60 31, 63 21, 59 10"
+                            fill="none"
+                            stroke="url(#mv-laurel-gold)"
+                            strokeWidth="1.4"
+                            strokeLinecap="round"
+                          />
+                          <ellipse cx="61.5" cy="25" rx="3.2" ry="1.6" transform="rotate(35 61.5 25)" fill="url(#mv-laurel-gold)" />
+                          <ellipse cx="62.5" cy="19" rx="3.2" ry="1.6" transform="rotate(15 62.5 19)" fill="url(#mv-laurel-gold)" />
+                          <ellipse cx="61" cy="13" rx="3" ry="1.5" transform="rotate(-15 61 13)" fill="url(#mv-laurel-gold)" />
+                          <ellipse cx="57.5" cy="8.5" rx="2.8" ry="1.4" transform="rotate(-42 57.5 8.5)" fill="url(#mv-laurel-gold)" />
+                          <ellipse cx="57" cy="29.5" rx="3" ry="1.5" transform="rotate(55 57 29.5)" fill="url(#mv-laurel-gold)" />
+                        </svg>
+                      )}
+                      <span className="team-leaderboard-entry__rank-circle">{entry.rank}</span>
+                    </span>
                     <span className="team-leaderboard-entry__name">
                       <span>{entry.teamName}</span>
                       {isCurrentTeam && <span className="team-leaderboard-entry__you">Your team</span>}

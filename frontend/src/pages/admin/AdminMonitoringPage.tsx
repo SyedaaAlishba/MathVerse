@@ -240,10 +240,6 @@ export function AdminMonitoringPage() {
         <div>
           <p className="admin-mon__eyebrow">Admin monitoring &amp; audit logs</p>
           <h1 id="admin-mon-title" className="admin-mon__title">Monitoring</h1>
-          <p className="admin-mon__description">
-            Live competition and round status from the admin monitoring snapshot, plus the paginated audit log of
-            admin and team actions. All data comes from existing admin APIs; no secrets or answer keys are displayed.
-          </p>
         </div>
         <div className="admin-mon__intro-actions">
           <Button

@@ -402,11 +402,6 @@ export function AdminResultsPage() {
         <div>
           <p className="admin-res__eyebrow">Results operations</p>
           <h1 id="admin-res-title" className="admin-res__title">Results Management</h1>
-          <p className="admin-res__description">
-            Review round-wise team scores, cumulative standings, qualification status and Super Over
-            outcomes for current and historical competitions. Question-wise breakdowns and correct
-            answers unlock only after the backend closes the round.
-          </p>
         </div>
         <div className="admin-res__intro-actions">
           <Button
@@ -875,10 +870,6 @@ export function AdminResultsPage() {
                 </h2>
               </div>
             </div>
-            <p className="admin-res__muted">
-              Cumulative points, overall ranks and qualification status come from the existing admin
-              leaderboard rules. Super Over points are never included in these totals.
-            </p>
             {overview.standings.length === 0 ? (
               <p className="admin-res__muted">No cumulative standings are available for this competition yet.</p>
             ) : (

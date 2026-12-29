@@ -69,9 +69,6 @@ export function AdminDashboardPage() {
         <div>
           <p className="admin-dashboard__eyebrow">Operations overview</p>
           <h1 id="admin-dashboard-title" className="admin-dashboard__title">Dashboard</h1>
-          <p className="admin-dashboard__description">
-            Current competition and operational status from verified backend monitoring data.
-          </p>
         </div>
         <div className="admin-dashboard__intro-actions">
           <Button type="button" variant="secondary" onClick={() => void loadDashboard()} loading={loading} disabled={loading}>

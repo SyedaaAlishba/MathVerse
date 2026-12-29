@@ -98,7 +98,7 @@ function MedalGlyph() {
       <path d="M7 2h3.1l2.2 6.2-3.2 1.6L7 2z" fill="currentColor" opacity="0.8" />
       <path d="M17 2h-3.1l-2.2 6.2 3.2 1.6L17 2z" fill="currentColor" opacity="0.55" />
       <circle cx="12" cy="14.2" r="6" fill="none" stroke="currentColor" strokeWidth="1.9" />
-      <circle cx="12" cy="14.2" r="2.7" fill="currentColor" />
+      <circle cx="12" cy="14.2" r="2.7" fill="none" stroke="currentColor" />
     </svg>
   );
 }
@@ -145,11 +145,6 @@ function ArrowLeftGlyph() {
 }
 
 /* --------------------------------------------------------------- helpers */
-
-function roundCaption(roundNumber: number): string {
-  const ordinal = ['first', 'second', 'third', 'fourth'][roundNumber - 1];
-  return ordinal ? `Your performance in the ${ordinal} round` : `Your performance in round ${roundNumber}`;
-}
 
 function qualificationBadge(status: TeamRoundResultView['qualification']['status']): {
   label: string;
@@ -399,9 +394,6 @@ export function TeamResultsPage() {
             <div className="team-results-summary__body">
               <StatusPill label="Eliminated" tone="blocked" />
               <h2>Qualification ended after Round {qualificationResult.roundNumber}.</h2>
-              {qualificationResult.qualification.threshold !== null && (
-                <p>Backend qualification threshold: {qualificationResult.qualification.threshold} points.</p>
-              )}
             </div>
           </Card>
         )}
@@ -412,9 +404,6 @@ export function TeamResultsPage() {
             <div className="team-results-summary__body">
               <StatusPill label="Qualified" tone="positive" />
               <h2>Qualification confirmed after Round {qualificationResult.roundNumber}.</h2>
-              {qualificationResult.qualification.threshold !== null && (
-                <p>Backend qualification threshold: {qualificationResult.qualification.threshold} points.</p>
-              )}
               {nextRound ? (
                 <p className="team-results-next-round">
                   {nextRound.status === 'ACTIVE' || nextRound.status === 'PAUSED' ? 'Current round' : 'Next round'}:
@@ -458,7 +447,7 @@ export function TeamResultsPage() {
                     <div className="team-results-card__title">
                       <p className="team-results-card__eyebrow">Published round result</p>
                       <h2 id={titleId}>Round {result.roundNumber}</h2>
-                      <p className="team-results-card__caption">{roundCaption(result.roundNumber)}</p>
+                      {/* roundCaption text removed per UI cleanup */}
                     </div>
                     <span className={`team-results-badge team-results-badge--${badge.tone}`}>
                       {badge.tone === 'qualified' && <CheckGlyph />}

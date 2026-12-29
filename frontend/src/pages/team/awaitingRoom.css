@@ -107,6 +107,7 @@
   height: 100%;
   min-height: clamp(380px, 54vh, 500px);
   place-items: center;
+  overflow: clip;
 }
 
 .team-room-scene-heading {
@@ -610,6 +611,7 @@
   outline-offset: 2px;
 }
 
+/* ===== Scrollbar hiding for team briefing list ===== */
 .team-room-briefing ul {
   display: grid;
   max-height: min(32vh, 270px);
@@ -620,7 +622,12 @@
   color: var(--mv-text-secondary);
   list-style: none;
   scrollbar-color: var(--color-purple-500) var(--color-neutral-deep);
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+/* Hide webkit/Chromium scrollbar */
+.team-room-briefing ul::-webkit-scrollbar {
+  display: none;
 }
 
 .team-room-briefing li {
@@ -1220,6 +1227,15 @@
   .team-room-details > div {
     padding: 0.45rem 0;
   }
+
+  .team-room-waiting {
+    margin-top: 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .team-room-briefing {
+    margin-top: 0.7rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1347,13 +1363,14 @@
 
 .team-room-planet__control::after {
   z-index: 5;
-  background: radial-gradient(
-    circle,
-    rgba(255, 247, 220, 0.92) 0%,
-    rgba(255, 135, 77, 0.76) 9%,
-    rgba(255, 67, 174, 0.38) 24%,
-    transparent 58%
-  );
+  background:
+    radial-gradient(
+      circle,
+      rgba(255, 247, 220, 0.92) 0%,
+      rgba(255, 135, 77, 0.76) 9%,
+      rgba(255, 67, 174, 0.38) 24%,
+      transparent 58%
+    );
   mix-blend-mode: screen;
 }
 
@@ -1528,7 +1545,6 @@
   .team-room-planet {
     transform: translateY(18%);
   }
-
 }
 
 @media (min-width: 901px) and (max-height: 700px) {

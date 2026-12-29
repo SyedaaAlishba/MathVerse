@@ -443,10 +443,6 @@ export function AdminTeamsPage() {
         <div>
           <p className="admin-teams__eyebrow">Team operations</p>
           <h1 id="admin-teams-title" className="admin-teams__title">Teams</h1>
-          <p className="admin-teams__description">
-            Review registered teams, inspect team details, and import team batches using the existing
-            preview-and-confirm workflow.
-          </p>
         </div>
         <div className="admin-teams__intro-actions">
           <Button type="button" variant="secondary" onClick={() => void loadTeams()} loading={listLoading} disabled={listLoading}>

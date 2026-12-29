@@ -22,7 +22,7 @@
     var(--mv-bg-canvas);
 }
 
-.team-super-over-shell::before {
+.team-super-over-shell:not(.competition-shell)::before {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -36,7 +36,7 @@
   pointer-events: none;
 }
 
-.team-super-over-content {
+.team-super-over-content:not(.competition-content) {
   width: min(100%, 980px);
 }
 
@@ -59,28 +59,12 @@
   font-size: 1rem;
 }
 
-.team-super-over-timer-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--mv-space-6);
-}
-
-.team-super-over-timer-row .competition-timer {
-  border: 1px solid var(--mv-border-default);
-}
-
 .team-super-over-play {
   display: grid;
   gap: var(--mv-space-5);
 }
 
 .team-super-over-play .competition-question-card {
-  min-width: 0;
-}
-
-.team-super-over-questions {
-  display: grid;
-  gap: var(--mv-space-5);
   min-width: 0;
 }
 
@@ -330,5 +314,190 @@
   .team-super-over-shell *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* -------------------------------------------------- completed result view */
+
+.team-super-over-shell--result {
+  background:
+    radial-gradient(ellipse 58% 42% at 50% -8%, rgba(var(--color-purple-700-rgb), 0.44), transparent 72%),
+    radial-gradient(ellipse 42% 34% at 104% 16%, rgba(var(--color-accent-orange-rgb), 0.13), transparent 70%),
+    radial-gradient(ellipse 44% 40% at -8% 52%, rgba(var(--color-purple-300-rgb), 0.24), transparent 70%),
+    radial-gradient(ellipse 46% 38% at 108% 76%, rgba(var(--color-purple-400-rgb), 0.24), transparent 72%),
+    radial-gradient(ellipse 80% 52% at 50% 116%, rgba(var(--color-purple-900-rgb), 0.62), transparent 74%),
+    var(--mv-bg-canvas);
+}
+
+.team-super-over-result-title {
+  margin: 0;
+  color: var(--mv-text-primary);
+  font-family: var(--mv-font-display);
+  font-size: clamp(1.95rem, 4.4vw, 3.35rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  text-shadow: 0 6px 32px rgba(var(--color-purple-500-rgb), 0.4);
+}
+
+.team-super-over-result-title span {
+  background: linear-gradient(100deg, var(--color-lavender) 0%, var(--color-purple-400) 48%, var(--color-accent-pink) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-style: italic;
+  padding-right: 0.08em;
+}
+
+.team-super-over-result-card.mv-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: clamp(0.65rem, 1.4vw, 1rem);
+  overflow: hidden;
+  border: 1px solid rgba(var(--color-lavender-rgb), 0.62);
+  border-radius: clamp(18px, 2vw, 24px);
+  padding: clamp(1.25rem, 2.8vw, 1.95rem) clamp(1.25rem, 3vw, 2.25rem) clamp(1.5rem, 3.2vw, 2.35rem);
+  background:
+    radial-gradient(ellipse 68% 44% at 50% 0%, rgba(var(--color-lavender-rgb), 0.22), transparent 72%),
+    radial-gradient(ellipse 72% 42% at 50% 100%, rgba(var(--color-purple-500-rgb), 0.26), transparent 72%),
+    linear-gradient(125deg, rgba(var(--color-lavender-rgb), 0.11) 0%, transparent 34%, transparent 64%, rgba(var(--color-purple-400-rgb), 0.12) 100%),
+    linear-gradient(160deg, rgba(var(--color-purple-900-rgb), 0.44) 0%, rgba(var(--color-neutral-deep-rgb), 0.56) 54%, rgba(var(--color-purple-900-rgb), 0.40) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow:
+    0 0 0 1px rgba(var(--color-purple-400-rgb), 0.42),
+    0 0 30px rgba(var(--color-purple-400-rgb), 0.38),
+    0 0 64px rgba(var(--color-purple-500-rgb), 0.24),
+    0 24px 58px rgba(var(--color-bg-rgb), 0.6),
+    inset 0 1px 1px rgba(var(--color-text-rgb), 0.34),
+    inset 0 -1px 1px rgba(var(--color-lavender-rgb), 0.22),
+    inset 0 0 32px rgba(var(--color-purple-500-rgb), 0.18);
+  text-align: center;
+}
+
+.team-super-over-result-card.mv-card::before {
+  position: absolute;
+  inset: 0 10% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--color-text-rgb), 0.72), transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.team-super-over-result-card.mv-card::after {
+  position: absolute;
+  inset: auto 12% 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--color-lavender-rgb), 0.55), transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.team-super-over-result-card--unresolved.mv-card {
+  border-color: rgba(var(--color-accent-orange-rgb), 0.55);
+}
+
+.team-super-over-result-card__trophy {
+  position: relative;
+  display: grid;
+  width: clamp(160px, 20vw, 220px);
+  height: clamp(128px, 16vw, 172px);
+  place-items: center;
+  filter: drop-shadow(0 0 22px rgba(var(--color-accent-orange-rgb), 0.32));
+}
+
+.team-super-over-result-card__trophy svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 8px 18px rgba(var(--color-bg-rgb), 0.55));
+}
+
+.team-super-over-result-winner {
+  margin: 0;
+  color: var(--mv-text-primary);
+  font-family: var(--mv-font-display);
+  font-size: clamp(1.35rem, 2.8vw, 2.05rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.team-super-over-result-winner span {
+  background: linear-gradient(100deg, var(--color-text) 0%, var(--color-lavender) 55%, var(--color-accent-pink) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.team-super-over-result-note {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--mv-text-secondary);
+  font-size: clamp(0.86rem, 1.4vw, 0.96rem);
+  line-height: 1.5;
+}
+
+.team-super-over-footer--result {
+  justify-content: center;
+}
+
+.team-super-over-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(0.6rem, 1.6vw, 1rem);
+}
+
+.team-super-over-action {
+  display: inline-flex;
+  min-height: clamp(42px, 5.6vh, 48px);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--mv-radius-pill);
+  padding: 0 clamp(1.15rem, 2.8vw, 1.9rem);
+  color: var(--mv-text-primary);
+  font-size: clamp(0.84rem, 1.4vw, 0.96rem);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition:
+    transform var(--mv-duration-fast) var(--mv-ease-standard),
+    box-shadow var(--mv-duration-normal) var(--mv-ease-standard),
+    border-color var(--mv-duration-normal) var(--mv-ease-standard);
+}
+
+.team-super-over-action:hover {
+  transform: translateY(-1px);
+}
+
+.team-super-over-action--secondary {
+  border-color: rgba(var(--color-lavender-rgb), 0.5);
+  background: rgba(var(--color-neutral-deep-rgb), 0.58);
+  box-shadow:
+    0 0 18px rgba(var(--color-purple-500-rgb), 0.18),
+    inset 0 1px 0 rgba(var(--color-text-rgb), 0.12);
+}
+
+.team-super-over-action--primary {
+  border-color: rgba(var(--color-lavender-rgb), 0.6);
+  background: linear-gradient(135deg, var(--color-purple-700) 0%, var(--color-purple-400) 100%);
+  box-shadow:
+    0 0 28px rgba(var(--color-purple-500-rgb), 0.5),
+    0 10px 26px rgba(var(--color-bg-rgb), 0.5),
+    inset 0 1px 0 rgba(var(--color-text-rgb), 0.3);
+}
+
+@media (max-width: 560px) {
+  .team-super-over-result-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .team-super-over-action {
+    width: 100%;
   }
 }

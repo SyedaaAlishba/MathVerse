@@ -22,6 +22,12 @@
     radial-gradient(ellipse 46% 38% at 108% 76%, rgba(var(--color-purple-400-rgb), 0.24), transparent 72%),
     radial-gradient(ellipse 80% 52% at 50% 116%, rgba(var(--color-purple-900-rgb), 0.62), transparent 74%),
     var(--mv-bg-canvas);
+  scrollbar-width: none;
+}
+
+/* Hide vertical scrollbar visuals - Firefox & WebKit/Chromium */
+.team-room-shell.team-results-shell::-webkit-scrollbar {
+  display: none;
 }
 
 .team-room-content.team-results-content {
