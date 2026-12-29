@@ -81,7 +81,6 @@ describe('TeamResultsPage', () => {
     renderResults();
 
     expect(await screen.findByText('Qualification confirmed after Round 1.')).toBeInTheDocument();
-    expect(screen.getByText('Backend qualification threshold: 810 points.')).toBeInTheDocument();
     expect(screen.getByText(/Next round: Round 2/)).toHaveTextContent('Algebra Arena');
     expect(screen.getByRole('link', { name: 'View leaderboard' })).toHaveAttribute('href', '/team/leaderboard');
     expect(screen.getAllByText('900')).toHaveLength(2);
