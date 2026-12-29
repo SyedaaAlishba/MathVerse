@@ -28,6 +28,7 @@ import type {
   AuditLogDto,
   SuperOverAdminView,
   SuperOverEligibilityView,
+  SuperOverIneligibleTeamView,
   SuperOverPreparedQuestionView,
 } from '../../src/types/api';
 
@@ -101,6 +102,7 @@ function makeEligibility(overrides: Partial<SuperOverEligibilityView> = {}): Sup
       { teamId: 'team-2', teamName: 'Team Beta', cumulativeScore: 5400, round4CorrectAnswers: 6 },
       { teamId: 'team-3', teamName: 'Team Gamma', cumulativeScore: 5400, round4CorrectAnswers: 6 },
     ],
+    ineligibleTeams: [],
     ...overrides,
   };
 }
@@ -285,6 +287,87 @@ describe('Step 1-3 · competition + eligibility + team selection', () => {
     expect(within(table).getByText('Team Gamma')).toBeInTheDocument();
     // Only backend-returned eligible teams are selectable.
     expect(screen.queryByRole('checkbox', { name: /Select Team Delta/i })).not.toBeInTheDocument();
+  });
+
+  it('shows ineligible teams with reasons when they exist', async () => {
+    vi.mocked(getSuperOverEligibility).mockResolvedValue(makeEligibility({
+      eligibleTeams: [
+        { teamId: 'team-1', teamName: 'Team Alpha', cumulativeScore: 5400, round4CorrectAnswers: 6 },
+        { teamId: 'team-2', teamName: 'Team Beta', cumulativeScore: 5400, round4CorrectAnswers: 6 },
+      ],
+      ineligibleTeams: [
+        { teamId: 'team-3', teamName: 'Team Gamma', cumulativeScore: 5400, round4CorrectAnswers: 4, reason: 'Lost Round 4 tiebreaker (4 correct < 6 needed)' },
+        { teamId: 'team-4', teamName: 'Team Delta', cumulativeScore: 4800, round4CorrectAnswers: 6, reason: 'Below maximum cumulative score (4800 < 5400)' },
+      ],
+    }));
+    renderAdmin();
+    fireEvent.change(screen.getByLabelText('Competition'), { target: { value: 'competition-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check eligibility' }));
+
+    await screen.findByRole('table', { name: 'Super Over eligible teams' });
+    // Ineligible teams table is shown
+    const ineligibleTable = await screen.findByRole('table', { name: 'Super Over ineligible teams' });
+    expect(within(ineligibleTable as HTMLElement).getByText('Team Gamma')).toBeInTheDocument();
+    expect(within(ineligibleTable as HTMLElement).getByText('Team Delta')).toBeInTheDocument();
+    expect(screen.getByText('Lost Round 4 tiebreaker (4 correct < 6 needed)')).toBeInTheDocument();
+    expect(screen.getByText('Below maximum cumulative score (4800 < 5400)')).toBeInTheDocument();
+    // Ineligible teams are not selectable
+    expect(screen.queryByRole('checkbox', { name: 'Select Team Gamma' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Select Team Delta' })).not.toBeInTheDocument();
+  });
+
+  it('disables Create Super Over button when fewer than two eligible teams', async () => {
+    vi.mocked(getSuperOverEligibility).mockResolvedValue(makeEligibility({
+      eligibleTeams: [
+        { teamId: 'team-1', teamName: 'Team Alpha', cumulativeScore: 5400, round4CorrectAnswers: 6 },
+      ],
+    }));
+    renderAdmin();
+    fireEvent.change(screen.getByLabelText('Competition'), { target: { value: 'competition-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check eligibility' }));
+    await screen.findByRole('table', { name: 'Super Over eligible teams' });
+
+    // Select the only eligible team
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Team Alpha' }));
+
+    // Create button is disabled because fewer than 2 eligible teams exist
+    const createButton = screen.getByRole('button', { name: 'Create Super Over' });
+    expect(createButton).toBeDisabled();
+    expect(await screen.findByText(/Fewer than two eligible teams were returned/i)).toBeInTheDocument();
+    expect(createSuperOver).not.toHaveBeenCalled();
+  });
+
+  it('equal scores but different Round 4 correct answers: only max-correct team eligible, creation rejected', async () => {
+    vi.mocked(getSuperOverEligibility).mockResolvedValue(makeEligibility({
+      maxCumulativeScore: 1000,
+      round4CorrectAnswers: 6,
+      eligibleTeams: [
+        { teamId: 'team-1', teamName: 'Team Alpha', cumulativeScore: 1000, round4CorrectAnswers: 6 },
+      ],
+      ineligibleTeams: [
+        { teamId: 'team-2', teamName: 'Team Beta', cumulativeScore: 1000, round4CorrectAnswers: 4, reason: 'Lost Round 4 tiebreaker (4 correct < 6 needed)' },
+        { teamId: 'team-3', teamName: 'Team Gamma', cumulativeScore: 1000, round4CorrectAnswers: 4, reason: 'Lost Round 4 tiebreaker (4 correct < 6 needed)' },
+      ],
+    }));
+    renderAdmin();
+    fireEvent.change(screen.getByLabelText('Competition'), { target: { value: 'competition-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check eligibility' }));
+    await screen.findByRole('table', { name: 'Super Over eligible teams' });
+
+    // Only Team Alpha is eligible; Beta and Gamma are listed as ineligible with tiebreaker reason
+    expect(screen.getByRole('checkbox', { name: 'Select Team Alpha' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Select Team Beta' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Select Team Gamma' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Lost Round 4 tiebreaker (4 correct < 6 needed)')).toHaveLength(2);
+
+    // Create button disabled because only 1 eligible team
+    const createButton = screen.getByRole('button', { name: 'Create Super Over' });
+    expect(createButton).toBeDisabled();
+
+    // Even if we somehow selected ineligible teams, validation blocks creation
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Team Alpha' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create Super Over' }));
+    expect(createSuperOver).not.toHaveBeenCalled();
   });
 
   it('shows loading, empty, not-found and conflict states for eligibility', async () => {

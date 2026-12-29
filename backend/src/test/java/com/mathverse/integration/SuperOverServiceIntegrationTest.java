@@ -21,6 +21,7 @@ import com.mathverse.submission.SubmissionRepository;
 import com.mathverse.superover.PauseCause;
 import com.mathverse.superover.SuperOverCreationRequest;
 import com.mathverse.superover.SuperOverEligibilityView;
+import com.mathverse.superover.SuperOverIneligibleTeamView;
 import com.mathverse.superover.SuperOverService;
 import com.mathverse.superover.TieBreak;
 import com.mathverse.superover.TieBreakQuestion;
@@ -943,5 +944,117 @@ class SuperOverServiceIntegrationTest {
         }
 
         return new Fixture(competitionId, round4, teamIds, admin, preparedQuestionIds);
+    }
+
+    /** Test marking a published Super Over question back to READY. */
+    @Test
+    void markPublishedBackToReady_movesPublishedToReady() {
+        // Given: 5 READY questions, publish 2
+        Fixture f = fixture(2);
+        List<UUID> publishedIds = publish(f, 2);
+
+        // When: mark one published question back to READY
+        Question publishedQuestion = questionRepository.findById(publishedIds.get(0))
+                .orElseThrow();
+        assertThat(publishedQuestion.getStatus()).isEqualTo(QuestionStatus.PUBLISHED);
+
+        questionService.markPublishedBackToReady(publishedIds.get(0), f.admin);
+
+        // Then: the question should now be READY
+        Question updated = questionRepository.findById(publishedIds.get(0))
+                .orElseThrow();
+        assertThat(updated.getStatus()).isEqualTo(QuestionStatus.READY);
+
+        // And: the other published question remains PUBLISHED
+        Question otherPublished = questionRepository.findById(publishedIds.get(1))
+                .orElseThrow();
+        assertThat(otherPublished.getStatus()).isEqualTo(QuestionStatus.PUBLISHED);
+
+        // And: we now have 4 READY + 1 PUBLISHED, allowing Super Over creation
+        long readyCount = questionRepository.findByQuestionScopeAndStatus(QuestionScope.SUPER_OVER, QuestionStatus.READY).size();
+        long publishedCount = questionRepository.findByQuestionScopeAndStatus(QuestionScope.SUPER_OVER, QuestionStatus.PUBLISHED).size();
+        assertThat(readyCount).isEqualTo(4);
+        assertThat(publishedCount).isEqualTo(1);
+    }
+
+    /** Test that Super Over creation works with exactly 2 PUBLISHED and 3 READY questions. */
+    @Test
+    void createSuperOver_withTwoPublishedAndThreeReady_succeeds() {
+        // Given: 5 SUPER_OVER questions, 2 published and 3 ready
+        Fixture f = fixture(2);
+        List<UUID> publishedIds = publish(f, 2);
+
+        // When: create Super Over with 2 published questions
+        var request = new SuperOverCreationRequest(f.competitionId, f.teamIds.subList(0, 2), 120);
+        TieBreak tieBreak = superOverService.createSuperOver(request, f.admin);
+
+        // Then: creation should succeed
+        assertThat(tieBreak).isNotNull();
+        assertThat(tieBreak.getStatus()).isEqualTo(TieBreakStatus.READY);
+    }
+
+    /** Test marking all published questions back to READY when needed. */
+    @Test
+    void markPublishedBackToReady_allThreePublished_movesToReady() {
+        // Given: 5 READY questions, publish 2 (max allowed by publish validation)
+        Fixture f = fixture(2);
+        List<UUID> publishedIds = publish(f, 2);
+
+        // When: mark all published questions back to READY
+        for (UUID id : publishedIds) {
+            questionService.markPublishedBackToReady(id, f.admin);
+        }
+
+        // Then: all should be READY
+        for (UUID id : publishedIds) {
+            Question q = questionRepository.findById(id).orElseThrow();
+            assertThat(q.getStatus()).isEqualTo(QuestionStatus.READY);
+        }
+
+        // And: all 5 are READY, 0 are PUBLISHED
+        long readyCount = questionRepository.findByQuestionScopeAndStatus(QuestionScope.SUPER_OVER, QuestionStatus.READY).size();
+        long publishedCount = questionRepository.findByQuestionScopeAndStatus(QuestionScope.SUPER_OVER, QuestionStatus.PUBLISHED).size();
+        assertThat(readyCount).isEqualTo(5);
+        assertThat(publishedCount).isEqualTo(0);
+    }
+
+    /** Regression: equal cumulative scores but different Round 4 correct-answer counts.
+     * Only teams with the maximum Round 4 correct answers remain eligible;
+     * others are listed as ineligible with a tiebreaker reason. */
+    @Test
+    void eligibilityPreview_equalScoresDifferentRound4CorrectAnswers_onlyMaxCorrectRemainEligible() {
+        // Given: 3 teams tied at max cumulative score (1000 each) but different R4 correct answers
+        Fixture f = fixture(3, 1000, 1000, 1000);
+        setRound4CorrectAnswers(f, 6, 4, 4); // team 0 has 6 correct; teams 1 and 2 have 4 correct
+
+        SuperOverEligibilityView view = superOverService.getSuperOverEligibility(f.competitionId, f.admin);
+
+        // Max cumulative score is 1000 for all; max R4 correct among tied is 6
+        assertThat(view.maxCumulativeScore()).isEqualTo(1000);
+        assertThat(view.round4CorrectAnswers()).isEqualTo(6);
+
+        // Only team 0 remains eligible (highest R4 correct answers)
+        assertThat(view.eligibleTeams()).hasSize(1);
+        assertThat(view.eligibleTeams().get(0).teamId()).isEqualTo(f.teamIds.get(0));
+        assertThat(view.eligibleTeams().get(0).cumulativeScore()).isEqualTo(1000);
+        assertThat(view.eligibleTeams().get(0).round4CorrectAnswers()).isEqualTo(6);
+
+        // Teams 1 and 2 are ineligible: lost Round 4 tiebreaker
+        assertThat(view.ineligibleTeams()).hasSize(2);
+        assertThat(view.ineligibleTeams())
+                .extracting(SuperOverIneligibleTeamView::teamId)
+                .containsExactlyInAnyOrder(f.teamIds.get(1), f.teamIds.get(2));
+        view.ineligibleTeams().forEach(t -> {
+            assertThat(t.cumulativeScore()).isEqualTo(1000);
+            assertThat(t.round4CorrectAnswers()).isEqualTo(4);
+            assertThat(t.reason()).contains("Lost Round 4 tiebreaker");
+        });
+
+        // Creation with fewer than 2 eligible teams must be rejected
+        assertThatThrownBy(() -> superOverService.createSuperOver(
+                new SuperOverCreationRequest(f.competitionId, f.teamIds, 120), f.admin))
+                .isInstanceOf(InvalidStateTransitionException.class)
+                .hasMessageContaining("resolved the maximum-score tie");
+        assertThat(tieBreakRepository.findByCompetitionId(f.competitionId)).isEmpty();
     }
 }

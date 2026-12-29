@@ -7,6 +7,7 @@ import {
   createAdminQuestion,
   getPreparedSuperOverQuestions,
   listAdminQuestions,
+  markAdminQuestionPublishedBackToReady,
   markAdminQuestionReady,
   publishSuperOverQuestions,
 } from '../../api/questionApi';
@@ -34,6 +35,7 @@ import type {
   QuestionInput,
   SuperOverAdminView,
   SuperOverEligibilityView,
+  SuperOverIneligibleTeamView,
   SuperOverPreparedQuestionView,
   SuperOverQuestionSlotView,
   TieBreakStatus,
@@ -231,6 +233,7 @@ export function AdminSuperOverPage() {
 
   const eligibleTeams = useMemo(() => eligibility?.eligibleTeams ?? [], [eligibility]);
   const eligibleTeamIds = useMemo(() => new Set(eligibleTeams.map((team) => team.teamId)), [eligibleTeams]);
+  const ineligibleTeams = useMemo(() => eligibility?.ineligibleTeams ?? [], [eligibility]);
   const preparedQuestionIds = useMemo(
     () => new Set((preparedQuestions ?? []).map((question) => question.id)),
     [preparedQuestions],
@@ -490,6 +493,17 @@ export function AdminSuperOverPage() {
       await loadPreparedQuestions();
     } catch (err) {
       setDraftsError(normalizeError(err));
+    }
+  }
+
+  async function handleMarkPublishedBackToReady(questionId: string) {
+    if (questionsLoading || publishing) return;
+    setQuestionsError(null);
+    try {
+      await markAdminQuestionPublishedBackToReady(questionId);
+      await loadPreparedQuestions();
+    } catch (err) {
+      setQuestionsError(normalizeError(err));
     }
   }
 
@@ -839,6 +853,39 @@ export function AdminSuperOverPage() {
                       </tbody>
                     </table>
                   </div>
+
+                  {ineligibleTeams.length > 0 && (
+                    <>
+                      <h3 className="admin-so-ineligible-title">Not eligible</h3>
+                      <p className="admin-so-help" role="status">
+                        The following teams participated in Round 4 but did not remain tied after
+                        correct-answer comparison:
+                      </p>
+                      <div className="admin-so-table-wrap">
+                        <table className="admin-so-table" aria-label="Super Over ineligible teams">
+                          <thead>
+                            <tr>
+                              <th scope="col">Team</th>
+                              <th scope="col">Cumulative score</th>
+                              <th scope="col">Round 4 correct answers</th>
+                              <th scope="col">Reason</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {ineligibleTeams.map((team) => (
+                              <tr key={team.teamId}>
+                                <td data-label="Team">{team.teamName}</td>
+                                <td data-label="Cumulative score" className="admin-so-num">{team.cumulativeScore}</td>
+                                <td data-label="Round 4 correct answers" className="admin-so-num">{team.round4CorrectAnswers}</td>
+                                <td data-label="Reason">{team.reason}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+
                   {teamSelectionError && <p className="mv-field-message mv-field-message--error" role="alert">{teamSelectionError}</p>}
                   <p className="admin-so-help" role="status">
                     {selectedTeamIds.length} selected · at least {MIN_PARTICIPANTS} eligible teams required.
@@ -953,6 +1000,7 @@ export function AdminSuperOverPage() {
                 {preparedQuestions.map((question, index) => {
                   const checked = selectedQuestionIds.includes(question.id);
                   const atLimit = selectedQuestionIds.length >= MAX_SUPER_OVER_QUESTIONS && !checked;
+                  const isPublished = question.status === 'PUBLISHED';
                   return (
                     <li key={question.id} className="admin-so-question">
                       <label className="admin-so-question__select">
@@ -980,6 +1028,16 @@ export function AdminSuperOverPage() {
                           <span>Status: {question.status}</span>
                           <span>Created: {formatTimestamp(question.createdAt)}</span>
                         </p>
+                        {isPublished && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => void handleMarkPublishedBackToReady(question.id)}
+                            disabled={questionsLoading || publishing}
+                          >
+                            Move to READY
+                          </Button>
+                        )}
                         <ul className="admin-so-options" aria-label={`Options for prepared question ${index + 1}`}>
                           {(question.options ?? []).map((option) => (
                             <li key={option.id}>
@@ -1055,7 +1113,7 @@ export function AdminSuperOverPage() {
             {createError && <ErrorNotice error={createError} context="Super Over creation" />}
             {createSuccessMessage && <p className="admin-so-success" role="status">{createSuccessMessage}</p>}
 
-            <Button type="submit" loading={creating} disabled={creating}>
+            <Button type="submit" loading={creating} disabled={creating || eligibleTeams.length < MIN_PARTICIPANTS}>
               Create Super Over
             </Button>
           </form>

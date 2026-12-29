@@ -378,23 +378,64 @@ class QuestionServiceTest {
 
     @Test
     void publishSuperOverQuestions_publishesOnlySelectedQuestionFromFiveReadyZeroPointHardQuestions() {
-        List<Question> fiveSo = List.of(
-                mockQuestion(QuestionDifficulty.HARD, 0),
-                mockQuestion(QuestionDifficulty.HARD, 0),
-                mockQuestion(QuestionDifficulty.HARD, 0),
-                mockQuestion(QuestionDifficulty.HARD, 0),
-                mockQuestion(QuestionDifficulty.HARD, 0)
-        );
+        UUID idA = UUID.randomUUID();
+        UUID idB = UUID.randomUUID();
+        UUID idC = UUID.randomUUID();
+        UUID idD = UUID.randomUUID();
+        UUID idE = UUID.randomUUID();
+        Question qA = mock(Question.class);
+        Question qB = mock(Question.class);
+        Question qC = mock(Question.class);
+        Question qD = mock(Question.class);
+        Question qE = mock(Question.class);
+        lenient().when(qA.getDifficulty()).thenReturn(QuestionDifficulty.HARD);
+        lenient().when(qA.getPoints()).thenReturn(0);
+        lenient().when(qA.getStatus()).thenReturn(QuestionStatus.READY);
+        lenient().when(qA.getQuestionScope()).thenReturn(QuestionScope.SUPER_OVER);
+        lenient().when(qA.getId()).thenReturn(idA);
+        lenient().when(qB.getDifficulty()).thenReturn(QuestionDifficulty.HARD);
+        lenient().when(qB.getPoints()).thenReturn(0);
+        lenient().when(qB.getStatus()).thenReturn(QuestionStatus.READY);
+        lenient().when(qB.getQuestionScope()).thenReturn(QuestionScope.SUPER_OVER);
+        lenient().when(qB.getId()).thenReturn(idB);
+        lenient().when(qC.getDifficulty()).thenReturn(QuestionDifficulty.HARD);
+        lenient().when(qC.getPoints()).thenReturn(0);
+        lenient().when(qC.getStatus()).thenReturn(QuestionStatus.READY);
+        lenient().when(qC.getQuestionScope()).thenReturn(QuestionScope.SUPER_OVER);
+        lenient().when(qC.getId()).thenReturn(idC);
+        lenient().when(qD.getDifficulty()).thenReturn(QuestionDifficulty.HARD);
+        lenient().when(qD.getPoints()).thenReturn(0);
+        lenient().when(qD.getStatus()).thenReturn(QuestionStatus.READY);
+        lenient().when(qD.getQuestionScope()).thenReturn(QuestionScope.SUPER_OVER);
+        lenient().when(qD.getId()).thenReturn(idD);
+        lenient().when(qE.getDifficulty()).thenReturn(QuestionDifficulty.HARD);
+        lenient().when(qE.getPoints()).thenReturn(0);
+        lenient().when(qE.getStatus()).thenReturn(QuestionStatus.READY);
+        lenient().when(qE.getQuestionScope()).thenReturn(QuestionScope.SUPER_OVER);
+        lenient().when(qE.getId()).thenReturn(idE);
+
+        List<QuestionOption> optionsA = preparedOptions(idA);
+        List<QuestionOption> optionsB = preparedOptions(idB);
+        List<QuestionOption> optionsC = preparedOptions(idC);
+        List<QuestionOption> optionsD = preparedOptions(idD);
+        List<QuestionOption> optionsE = preparedOptions(idE);
+        when(questionOptionRepository.findByQuestionIdOrderByOptionLabelAsc(idA)).thenReturn(optionsA);
+        when(questionOptionRepository.findByQuestionIdOrderByOptionLabelAsc(idB)).thenReturn(optionsB);
+        when(questionOptionRepository.findByQuestionIdOrderByOptionLabelAsc(idC)).thenReturn(optionsC);
+        when(questionOptionRepository.findByQuestionIdOrderByOptionLabelAsc(idD)).thenReturn(optionsD);
+        when(questionOptionRepository.findByQuestionIdOrderByOptionLabelAsc(idE)).thenReturn(optionsE);
+
+        List<Question> fiveSo = List.of(qA, qB, qC, qD, qE);
         when(questionRepository.findByQuestionScopeAndStatus(QuestionScope.SUPER_OVER, QuestionStatus.READY))
                 .thenReturn(fiveSo);
-        UUID selectedId = UUID.randomUUID();
-        when(fiveSo.get(0).getId()).thenReturn(selectedId);
+
+        UUID selectedId = idA;
 
         List<Question> published = questionService.publishSuperOverQuestions(List.of(selectedId), activeAdmin);
 
-        assertThat(published).containsExactly(fiveSo.get(0));
-        verify(fiveSo.get(0)).setStatus(QuestionStatus.PUBLISHED);
-        verify(fiveSo.get(1), never()).setStatus(QuestionStatus.PUBLISHED);
+        assertThat(published).containsExactly(qA);
+        verify(qA).setStatus(QuestionStatus.PUBLISHED);
+        verify(qB, never()).setStatus(QuestionStatus.PUBLISHED);
         verify(auditLogService).recordAdminEvent(eq(activeAdmin), eq("QUESTION_PUBLISHED"), eq("SUPER_OVER"), eq(null), any());
     }
 

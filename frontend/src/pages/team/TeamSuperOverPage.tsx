@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { getCurrentSuperOverQuestion, getTeamSuperOver, submitSuperOverAnswer } from '../../api/superOverApi';
+import { getCurrentSuperOverQuestion, getTeamSuperOver, submitSuperOverAnswer, getTeamAcceptedAnswers, getTeamSelectedOptions } from '../../api/superOverApi';
 import { getTeamState } from '../../api/teamApi';
 import { normalizeError, type ApiRequestError } from '../../api/httpClient';
 import { computePollingDelayMs } from '../../utils/pollingBackoff';
 import { useCountdown } from '../../hooks/useCountdown';
 import { BrandLogo } from '../../components/common/BrandLogo';
+import { CosmicBackdrop } from '../../components/common/CosmicBackdrop';
+import { CompetitionCosmos } from './CompetitionCosmos';
 import { QuestionImage } from '../../components/common/QuestionImage';
 import { QuestionText } from '../../components/common/QuestionText';
 import { Button } from '../../components/ui/Button';
@@ -15,6 +17,9 @@ import { useAuth } from '../../hooks/useAuth';
 import type { SuperOverTeamView, TeamQuestionView, TeamStateView } from '../../types/api';
 import './competition.css';
 import './teamSuperOver.css';
+
+type AcceptedAnswers = Record<string, boolean>;
+type SelectedOptions = Record<string, string>;
 
 const STATE_REFRESH_MS = 5_000;
 
@@ -110,6 +115,8 @@ export function TeamSuperOverPage() {
   const [loadError, setLoadError] = useState<ApiRequestError | null>(null);
   const [refreshError, setRefreshError] = useState<ApiRequestError | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [questionRefreshCount, setQuestionRefreshCount] = useState(0);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const hasSnapshotRef = useRef(false);
 
   const [superOver, setSuperOver] = useState<SuperOverTeamView | null>(null);
@@ -123,6 +130,9 @@ export function TeamSuperOverPage() {
   const [submissionMessage, setSubmissionMessage] = useState('');
   const [submissionError, setSubmissionError] = useState('');
   const submittingSlotsRef = useRef(new Set<string>());
+
+  // Server-backed restoration: persisted accepted answers per slot and selected options
+  const [restoredFromServer, setRestoredFromServer] = useState(false);
 
   const superOverStatus = superOver?.status ?? null;
   const superOverTieBreakId = superOver?.tieBreakId ?? null;
@@ -156,11 +166,19 @@ export function TeamSuperOverPage() {
           setRefreshError(stateResult.status === 'rejected' ? normalizeError(stateResult.reason) : null);
         } else {
           const normalized = normalizeError(superOverResult.reason);
+          // Transient 404: if we already have a valid snapshot, preserve it and show a warning
+          // rather than immediately clearing everything.
           if (normalized.status === 404) {
-            setSuperOver(null);
-            hasSnapshotRef.current = true;
-            setLoadError(null);
-            setRefreshError(stateResult.status === 'rejected' ? normalizeError(stateResult.reason) : null);
+            if (hasSnapshotRef.current) {
+              // Preserve the last known good state; show a refresh warning instead of clearing.
+              setRefreshError(normalized);
+            } else {
+              // Initial load — genuine absence of Super Over.
+              setSuperOver(null);
+              hasSnapshotRef.current = true;
+              setLoadError(null);
+              setRefreshError(normalized);
+            }
           } else {
             pollFailed = true;
             if (hasSnapshotRef.current) {
@@ -221,7 +239,50 @@ export function TeamSuperOverPage() {
       });
 
     return () => { active = false; };
-  }, [isTeamSession, superOverTieBreakId, superOverIsPlayable]);
+  }, [isTeamSession, superOverTieBreakId, superOverIsPlayable, questionRefreshCount]);
+
+  // ---------------------------------------------------------------------------
+  // Restore accepted answers and selected options from server after mount / refresh / re-entry.
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    if (!isTeamSession || !superOver || !superOverIsPlayable) {
+      setRestoredFromServer(false);
+      return undefined;
+    }
+
+    // Avoid re-restoring if we already did (idempotent).
+    if (restoredFromServer) return undefined;
+
+    void Promise.allSettled([
+      getTeamAcceptedAnswers()
+        .then((accepted) => {
+          const acceptedBySlotRestored: Record<string, boolean> = {};
+          Object.entries(accepted ?? {}).forEach(
+            ([slotId, acceptedFlag]) => (acceptedBySlotRestored[String(slotId)] = acceptedFlag === true)
+          );
+          setAcceptedBySlot(acceptedBySlotRestored);
+        })
+        .catch((err) => setSubmissionError(normalizeError(err, 'restore-answers'))),
+      getTeamSelectedOptions()
+        .then((selected) => {
+          const selectedBySlotRestored: Record<string, string> = {};
+          Object.entries(selected ?? {}).forEach(
+            ([slotId, optionId]) => (selectedBySlotRestored[String(slotId)] = String(optionId))
+          );
+          setSelectedBySlot(selectedBySlotRestored);
+        })
+        .catch((err) => setSubmissionError(normalizeError(err, 'restore-options'))),
+    ]).then((results) => {
+      // Only mark restoration complete if both promises fulfilled successfully.
+      const bothFulfilled = results.every(
+        (r) => r.status === 'fulfilled'
+      );
+      if (bothFulfilled) {
+        setRestoredFromServer(true);
+      }
+      // If either rejected, keep restoredFromServer false for retry on next mount/refresh.
+    });
+  }, [isTeamSession, superOver, superOverIsPlayable, restoredFromServer]);
 
   const paused = superOverStatus === 'PAUSED' || Boolean(teamState?.paused);
   const deadlineAt = superOver?.deadlineAt ?? null;
@@ -248,6 +309,15 @@ export function TeamSuperOverPage() {
     && !paused
     && countdownRemaining != null
     && countdownRemaining <= 0;
+
+  const timerTotalSecondsRef = useRef<number | null>(null);
+  const effectiveRemaining = countdownRemaining ?? (paused ? pausedSnapshot : null) ?? 0;
+  if (effectiveRemaining > 0 && (timerTotalSecondsRef.current === null || effectiveRemaining > timerTotalSecondsRef.current)) {
+    timerTotalSecondsRef.current = effectiveRemaining;
+  }
+  const timerProgress = timerTotalSecondsRef.current && timerTotalSecondsRef.current > 0
+    ? Math.max(0, Math.min(1, effectiveRemaining / timerTotalSecondsRef.current))
+    : 0;
 
   const displayItems = useMemo<SuperOverQuestionItem[]>(() => {
     if (!superOver) return [];
@@ -281,20 +351,30 @@ export function TeamSuperOverPage() {
     if (!selectedOptionId) return;
     if (paused || superOverStatus !== 'ACTIVE') return;
     if (submittingSlotsRef.current.has(item.slotId)) return;
+    if (isSlotAccepted(item.slotId)) return; // already accepted — cannot change
     submittingSlotsRef.current.add(item.slotId);
     setPendingBySlot((previous) => ({ ...previous, [item.slotId]: true }));
     setSubmissionMessage('');
     setSubmissionError('');
     try {
       const response = await submitSuperOverAnswer(item.slotId, { selectedOptionId });
-      setAcceptedBySlot((previous) => ({ ...previous, [item.slotId]: true }));
-      setSelectedBySlot((previous) => ({ ...previous, [item.slotId]: selectedOptionId }));
-      setSubmissionMessage(response.alreadyAccepted
-        ? 'This answer was already recorded and remains locked.'
-        : 'Answer accepted. This question is now locked.');
+      // Server confirmed already-accepted: restore and keep locked
+      if (response.alreadyAccepted) {
+        setAcceptedBySlot((previous) => ({ ...previous, [item.slotId]: true }));
+        setSelectedBySlot((previous) => ({ ...previous, [item.slotId]: selectedOptionId }));
+        setSubmissionMessage('This answer was already recorded and remains locked.');
+      } else {
+        setAcceptedBySlot((previous) => ({ ...previous, [item.slotId]: true }));
+        setSelectedBySlot((previous) => ({ ...previous, [item.slotId]: selectedOptionId }));
+        setSubmissionMessage('Answer accepted. This question is now locked.');
+      }
     } catch (error) {
       const normalized = normalizeError(error);
+      // Preserve the selected option and represent the result as uncertain.
+      // The option remains visible and locked-to-submission; user can retry with same option.
       setSubmissionError(errorMessage(normalized, 'submission'));
+      // Keep the selected option visible; do NOT clear selectedBySlot.
+      // The slot will render as "uncertain — submitted but not yet accepted by server".
     } finally {
       submittingSlotsRef.current.delete(item.slotId);
       setPendingBySlot((previous) => ({ ...previous, [item.slotId]: false }));
@@ -305,6 +385,8 @@ export function TeamSuperOverPage() {
   const isSlotPending = (slotId: string) => Boolean(pendingBySlot[slotId]);
   const isSlotSelected = (slotId: string) => selectedBySlot[slotId] ?? '';
   const answeredCount = displayItems.filter((item) => isSlotAccepted(item.slotId)).length;
+  const safeQuestionIndex = currentQuestionIndex < displayItems.length ? currentQuestionIndex : 0;
+  const currentItem = displayItems[safeQuestionIndex] ?? null;
 
   if (auth.status === 'loading') {
     return <StatusView label="Checking your team session" />;
@@ -361,30 +443,98 @@ export function TeamSuperOverPage() {
   const participating = Boolean(superOver.participating);
   const playable = (superOverStatus === 'ACTIVE' || superOverStatus === 'PAUSED') && participating;
   const timerValue = formatServerTime(countdownRemaining ?? (paused ? pausedSnapshot : null) ?? 0);
+  const isCompleted = superOver.status === 'COMPLETED';
+  const winnerName = isCompleted && superOver.winnerTeamId
+    ? findStandingTeamName(superOver.standings, superOver.winnerTeamId)
+    : null;
 
   return (
-    <main className="team-room-shell team-super-over-shell">
-      <div className="team-room-content team-super-over-content">
-        <header className="team-room-header">
-          <div className="team-room-brand">
-            <span className="team-room-brand__logo-frame"><BrandLogo /></span>
-            <span className="team-room-brand__name">MathVerse</span>
-          </div>
-          <div className="team-room-session" aria-label="Team session status">
-            <StatusPill label="Signed in" tone="positive" />
-            <span className="team-room-session__name">{team.teamName}</span>
-          </div>
-        </header>
+    <main className={`team-room-shell team-super-over-shell${ended ? ' team-super-over-shell--result' : ''}${playable ? ' competition-shell' : ''}`}>
+      {ended && <CosmicBackdrop />}
+      {playable && <CompetitionCosmos />}
+      <div className={`team-room-content team-super-over-content${playable ? ' competition-content' : ''}`}>
+        {playable ? (
+          <>
+            <header className="competition-header">
+              <Link className="competition-brand" to="/team" aria-label="MathVerse Team Portal">
+                <span className="competition-brand__logo-frame"><BrandLogo /></span>
+                <span className="competition-brand__divider" aria-hidden="true" />
+                <span className="competition-brand__name">Math<span>Verse</span></span>
+              </Link>
+              <div className="competition-header__meta">
+                <span className="competition-round-chip">
+                  <span className="competition-round-chip__text">Super Over</span>
+                </span>
+              </div>
+            </header>
 
-        <section className="team-super-over-intro" aria-labelledby="team-super-over-title">
-          <p className="team-room-eyebrow">Team Portal · Super Over</p>
-          <h1 id="team-super-over-title">Super Over</h1>
-          <p>
-            {awaitingStart && 'A verified tie-break is prepared and waiting for the Admin to start it.'}
-            {superOverIsPlayable && 'Answer the published Hard questions before the shared server-authoritative deadline.'}
-            {ended && 'The shared server-authoritative tie-break has finished.'}
-          </p>
-        </section>
+            <div className="competition-heading-row">
+              <div className="competition-round-heading">
+                <p className="competition-round-eyebrow">Team Portal · Tie-Break</p>
+                <h1 id="team-super-over-title">Super Over</h1>
+              </div>
+              <div
+                className={`competition-timer${paused ? ' competition-timer--paused' : ''}`}
+                role="group"
+                aria-label="Server-authoritative Super Over timer"
+              >
+                <span className="competition-timer__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                    <path d="M12 9v4.2l2.8 1.6M9.5 3h5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                <span className="competition-timer__label">{paused ? 'Timer paused' : 'Time remaining'}</span>
+                <strong className="competition-timer__value" aria-live="off">{timerValue}</strong>
+                <span
+                  className="competition-timer__track"
+                  role="progressbar"
+                  aria-label="Super Over time remaining"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(timerProgress * 100)}
+                >
+                  <span
+                    className="competition-timer__fill"
+                    style={{ width: `${(timerProgress * 100).toFixed(1)}%` }}
+                  />
+                </span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <header className="team-room-header">
+              <div className="team-room-brand">
+                <span className="team-room-brand__logo-frame"><BrandLogo /></span>
+                <span className="team-room-brand__name">MathVerse</span>
+              </div>
+              <div className="team-room-session" aria-label="Team session status">
+                <StatusPill label="Signed in" tone="positive" />
+                <span className="team-room-session__name">{team.teamName}</span>
+              </div>
+            </header>
+
+            <section className="team-super-over-intro" aria-labelledby="team-super-over-title">
+              <p className="team-room-eyebrow">Team Portal · Super Over</p>
+              <h1
+                id="team-super-over-title"
+                className={ended ? 'team-super-over-result-title' : undefined}
+              >
+                {ended ? (
+                  <>
+                    Super Over <span>Result</span>
+                  </>
+                ) : (
+                  'Super Over'
+                )}
+              </h1>
+              {!ended && awaitingStart && (
+                <p>A verified tie-break is prepared and waiting for the Admin to start it.</p>
+              )}
+            </section>
+          </>
+        )}
 
         {refreshError && (
           <div className="team-room-connection" role="status">
@@ -394,25 +544,171 @@ export function TeamSuperOverPage() {
         )}
 
         {ended ? (
-          <Card className={`team-super-over-outcome${superOverStatus === 'COMPLETED' ? ' team-super-over-outcome--completed' : ''}`} role="status">
-            <StatusPill label={superOverStatus} tone={superOverStatus === 'COMPLETED' ? 'positive' : 'warning'} />
-            <h2>{superOverStatus === 'COMPLETED' ? 'The Super Over has ended' : 'The Super Over is unresolved'}</h2>
-            <p>
-              {superOverStatus === 'COMPLETED'
-                ? 'The backend has resolved the tie-break from authoritative server data. No competition points were awarded.'
-                : 'The Super Over did not produce a unique winner and is awaiting an organizer resolution. No competition points were awarded.'}
-            </p>
-            {superOver.status === 'COMPLETED' && superOver.winnerTeamId && (
-              <p className="team-super-over-outcome__winner">
-                The winning team is {findStandingTeamName(superOver.standings, superOver.winnerTeamId) ?? 'the resolved winner'}.
-              </p>
+          <Card
+            className={`team-super-over-result-card${isCompleted ? ' team-super-over-result-card--completed' : ' team-super-over-result-card--unresolved'}`}
+            role="status"
+          >
+            <div className="team-super-over-result-card__trophy" aria-hidden="true">
+              <svg viewBox="0 0 220 176" focusable="false">
+                <defs>
+                  <radialGradient id="mv-trophy-back-glow" cx="50%" cy="44%" r="48%">
+                    <stop offset="0%" stopColor="#FFE58F" stopOpacity="0.48" />
+                    <stop offset="42%" stopColor="#FA9032" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#6C3CFC" stopOpacity="0" />
+                  </radialGradient>
+                  <linearGradient id="mv-trophy-gold-body" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#B86B14" />
+                    <stop offset="18%" stopColor="#F5B841" />
+                    <stop offset="36%" stopColor="#FFF4B8" />
+                    <stop offset="52%" stopColor="#FFD15C" />
+                    <stop offset="78%" stopColor="#D9821E" />
+                    <stop offset="100%" stopColor="#8F4E0B" />
+                  </linearGradient>
+                  <linearGradient id="mv-trophy-gold-vertical" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#FFF7C8" />
+                    <stop offset="22%" stopColor="#FFD35E" />
+                    <stop offset="68%" stopColor="#E08B22" />
+                    <stop offset="100%" stopColor="#8C4B09" />
+                  </linearGradient>
+                  <linearGradient id="mv-trophy-rim" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#C97818" />
+                    <stop offset="32%" stopColor="#FFF6C9" />
+                    <stop offset="64%" stopColor="#FFE082" />
+                    <stop offset="100%" stopColor="#9E570D" />
+                  </linearGradient>
+                  <linearGradient id="mv-trophy-handle-l" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#FFF3B0" />
+                    <stop offset="45%" stopColor="#F4B23A" />
+                    <stop offset="100%" stopColor="#8F4E0B" />
+                  </linearGradient>
+                  <linearGradient id="mv-trophy-handle-r" x1="100%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#FFF3B0" />
+                    <stop offset="45%" stopColor="#F4B23A" />
+                    <stop offset="100%" stopColor="#8F4E0B" />
+                  </linearGradient>
+                  <linearGradient id="mv-trophy-base-dark" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#141024" />
+                    <stop offset="32%" stopColor="#3B3154" />
+                    <stop offset="60%" stopColor="#241C38" />
+                    <stop offset="100%" stopColor="#0E0A18" />
+                  </linearGradient>
+                  <linearGradient id="mv-trophy-orbit" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#B9A4FF" stopOpacity="0.1" />
+                    <stop offset="30%" stopColor="#E4D7FF" stopOpacity="0.88" />
+                    <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.95" />
+                    <stop offset="72%" stopColor="#B9A4FF" stopOpacity="0.72" />
+                    <stop offset="100%" stopColor="#8424FC" stopOpacity="0.08" />
+                  </linearGradient>
+                </defs>
+
+                {/* Subtle ambient golden glow */}
+                <circle cx="110" cy="76" r="72" fill="url(#mv-trophy-back-glow)" />
+
+                {/* Subtle orbital light ring */}
+                <ellipse
+                  cx="110"
+                  cy="104"
+                  rx="76"
+                  ry="20"
+                  transform="rotate(-7 110 104)"
+                  fill="none"
+                  stroke="url(#mv-trophy-orbit)"
+                  strokeWidth="2.4"
+                  opacity="0.8"
+                />
+
+                {/* Pedestal ground glow */}
+                <ellipse cx="110" cy="153" rx="46" ry="8.5" fill="rgba(185, 164, 255, 0.24)" stroke="rgba(225, 210, 255, 0.65)" strokeWidth="1.2" />
+
+                {/* Left & Right 3D Handles */}
+                <path
+                  d="M78 36 C56 35, 52 62, 66 76 C73 83, 81 84, 86 82"
+                  fill="none"
+                  stroke="url(#mv-trophy-handle-l)"
+                  strokeWidth="6.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M77 38 C59 38, 56 61, 68 73"
+                  fill="none"
+                  stroke="#FFF7C8"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  opacity="0.75"
+                />
+                <path
+                  d="M142 36 C164 35, 168 62, 154 76 C147 83, 139 84, 134 82"
+                  fill="none"
+                  stroke="url(#mv-trophy-handle-r)"
+                  strokeWidth="6.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M143 38 C161 38, 164 61, 152 73"
+                  fill="none"
+                  stroke="#FFF7C8"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  opacity="0.65"
+                />
+
+                {/* Trophy Cup Bowl */}
+                <path
+                  d="M76 26 L144 26 L141 64 C139 87 126 102 110 105 C94 102 81 87 79 64 Z"
+                  fill="url(#mv-trophy-gold-body)"
+                />
+                {/* Vertical specular highlight on bowl */}
+                <path
+                  d="M89 29 L102 29 L100 66 C99 84 102 95 106 102 C95 98 89 84 89 65 Z"
+                  fill="url(#mv-trophy-gold-vertical)"
+                  opacity="0.55"
+                />
+                {/* Top Cup Rim */}
+                <rect x="73" y="21" width="74" height="7" rx="3.5" fill="url(#mv-trophy-rim)" />
+                <ellipse cx="110" cy="21.5" rx="35" ry="2.2" fill="#FFF8D6" opacity="0.78" />
+
+                {/* Stem & Collars */}
+                <ellipse cx="110" cy="107" rx="14" ry="4" fill="url(#mv-trophy-rim)" />
+                <path d="M103 108 L117 108 L114 125 L106 125 Z" fill="url(#mv-trophy-gold-body)" />
+                <ellipse cx="110" cy="126" rx="17" ry="4.2" fill="url(#mv-trophy-rim)" />
+
+                {/* Stepped Dark & Gold Pedestal Base */}
+                <path d="M88 130 L132 130 L136 146 L84 146 Z" fill="url(#mv-trophy-base-dark)" />
+                <rect x="82" y="145" width="56" height="6" rx="2.5" fill="url(#mv-trophy-base-dark)" stroke="rgba(255, 224, 130, 0.35)" strokeWidth="0.8" />
+                <rect x="97" y="135" width="26" height="7" rx="1.5" fill="url(#mv-trophy-rim)" />
+
+                {/* Subtle Sparkles */}
+                <path d="M46 46 L48.5 52 L54.5 54.5 L48.5 57 L46 63 L43.5 57 L37.5 54.5 L43.5 52 Z" fill="#FFE694" opacity="0.9" />
+                <path d="M174 70 L175.6 74 L179.6 75.6 L175.6 77.2 L174 81.2 L172.4 77.2 L168.4 75.6 L172.4 74 Z" fill="#FFE694" opacity="0.75" />
+                <circle cx="164" cy="40" r="1.8" fill="#FFF4B8" opacity="0.8" />
+              </svg>
+            </div>
+            {!isCompleted && (
+              <StatusPill
+                label="Unresolved"
+                tone="warning"
+              />
             )}
-            {(superOver.standings ?? []).length > 0 && (
-              <ol className="team-super-over-standings" aria-label="Super Over standings">
-                {(superOver.standings ?? []).map((entry) => (
-                  <li key={entry.teamId}>{entry.teamName}</li>
-                ))}
-              </ol>
+            {isCompleted ? (
+              winnerName ? (
+                <h2 className="team-super-over-result-winner">
+                  The winning team is <span>{winnerName}</span>!
+                </h2>
+              ) : (
+                <>
+                  <h2 className="team-super-over-result-winner">Super Over Completed</h2>
+                  <p className="team-super-over-result-note">
+                    The Super Over has ended, but the winning team could not be identified.
+                  </p>
+                </>
+              )
+            ) : (
+              <>
+                <h2 className="team-super-over-result-winner">Super Over Unresolved</h2>
+                <p className="team-super-over-result-note">
+                  The Super Over did not produce a unique winner and is awaiting an organizer resolution.
+                </p>
+              </>
             )}
           </Card>
         ) : awaitingStart ? (
@@ -425,14 +721,6 @@ export function TeamSuperOverPage() {
           </Card>
         ) : playable ? (
           <div className="team-super-over-play">
-            <div className="team-super-over-timer-row">
-              <Card className={`competition-timer${paused ? ' competition-timer--paused' : ''}`} aria-label="Server-authoritative Super Over timer">
-                <span className="competition-timer__label">{paused ? 'Timer paused' : 'Time remaining'}</span>
-                <strong aria-live="off">{timerValue}</strong>
-                <span className="competition-timer__caption">Server time</span>
-              </Card>
-            </div>
-
             {paused && (
               <div className="competition-state-banner competition-state-banner--paused" role="status">
                 The Super Over is paused. The server timer is frozen and answers cannot be submitted.
@@ -441,12 +729,6 @@ export function TeamSuperOverPage() {
             {!paused && deadlineReached && (
               <div className="competition-state-banner competition-state-banner--closed" role="status">
                 The Super Over deadline has been reached. Answer submission is closed.
-              </div>
-            )}
-            {questionsError && (
-              <div className="competition-state-banner competition-state-banner--error" role="alert">
-                <span>{errorMessage(questionsError, 'questions')}</span>
-                <Button variant="secondary" onClick={() => setRetryCount((count) => count + 1)}>Try again</Button>
               </div>
             )}
             {submissionError && <p className="competition-error" role="alert">{submissionError}</p>}
@@ -460,7 +742,7 @@ export function TeamSuperOverPage() {
               <Card className="competition-status-card" role="alert">
                 <h2>Super Over questions unavailable</h2>
                 <p>{errorMessage(questionsError, 'questions')}</p>
-                <Button variant="secondary" onClick={() => setRetryCount((count) => count + 1)}>Try again</Button>
+                <Button variant="secondary" onClick={() => setQuestionRefreshCount((count) => count + 1)}>Try again</Button>
               </Card>
             ) : displayItems.length === 0 ? (
               <Card className="competition-status-card" role="status">
@@ -497,6 +779,7 @@ export function TeamSuperOverPage() {
 
                   <ol className="competition-question-list">
                     {displayItems.map((item, index) => {
+                      const selected = index === safeQuestionIndex;
                       const answered = isSlotAccepted(item.slotId);
                       const difficultyTone = item.difficulty === 'EASY' ? 'easy' : item.difficulty === 'MEDIUM' ? 'medium' : 'hard';
                       const difficultyLabel = item.difficulty === 'EASY' ? 'Easy' : item.difficulty === 'MEDIUM' ? 'Medium' : 'Hard';
@@ -504,13 +787,11 @@ export function TeamSuperOverPage() {
                         <li key={item.slotId}>
                           <button
                             type="button"
-                            className={`competition-question-nav${answered ? ' is-answered' : ''} competition-question-nav--${difficultyTone}`}
+                            className={`competition-question-nav${selected ? ' is-current' : ''}${answered ? ' is-answered' : ''} competition-question-nav--${difficultyTone}`}
+                            aria-current={selected ? 'step' : undefined}
                             aria-label={`Question ${index + 1} ${answered ? 'Answered' : 'Unanswered'}, ${difficultyLabel} difficulty`}
                             title={`Question ${index + 1} · ${difficultyLabel}${answered ? ' · Answered' : ''}`}
-                            onClick={() => {
-                              const target = document.getElementById(`super-over-question-${item.slotId}`);
-                              target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                            }}
+                            onClick={() => setCurrentQuestionIndex(index)}
                           >
                             <span className="competition-question-nav__number">{index + 1}</span>
                             <span className={`competition-question-nav__dot competition-question-nav__dot--${difficultyTone}`} aria-hidden="true" />
@@ -528,21 +809,21 @@ export function TeamSuperOverPage() {
                   </ol>
                 </Card>
 
-                <div className="team-super-over-questions">
-                  {displayItems.map((item) => {
-                const accepted = isSlotAccepted(item.slotId);
-                const pending = isSlotPending(item.slotId);
-                const selectedOptionId = isSlotSelected(item.slotId);
-                const locked = accepted || pending || paused || superOverStatus !== 'ACTIVE' || deadlineReached;
-                const canSubmit = Boolean(selectedOptionId) && !accepted && !locked;
-                return (
-                  <Card className="competition-question-card" key={item.slotId} aria-labelledby={`super-over-question-${item.slotId}`}>
-                    <div className="competition-question-card__topline">
-                      <span className="competition-question-position">
-                        Question {item.questionNumber} <span>of {displayItems.length}</span>
-                      </span>
-                      {accepted ? <StatusPill label="Answered · Locked" tone="positive" /> : <StatusPill label="Not answered" />}
-                    </div>
+                {currentItem && (() => {
+                  const item = currentItem;
+                  const accepted = isSlotAccepted(item.slotId);
+                  const pending = isSlotPending(item.slotId);
+                  const selectedOptionId = isSlotSelected(item.slotId);
+                  const locked = accepted || pending || paused || superOverStatus !== 'ACTIVE' || deadlineReached;
+                  const canSubmit = Boolean(selectedOptionId) && !accepted && !locked;
+                  return (
+                    <Card className="competition-question-card" key={item.slotId} aria-labelledby={`super-over-question-${item.slotId}`}>
+                      <div className="competition-question-card__topline">
+                        <span className="competition-question-position">
+                          Question {safeQuestionIndex + 1} <span>of {displayItems.length}</span>
+                        </span>
+                        {accepted ? <StatusPill label="Answered · Locked" tone="positive" /> : <StatusPill label="Not answered" />}
+                      </div>
                     <h2 id={`super-over-question-${item.slotId}`} className="competition-question-text">
                       <QuestionText text={item.questionText} />
                     </h2>
@@ -617,9 +898,8 @@ export function TeamSuperOverPage() {
                       )}
                     </div>
                   </Card>
-                );
-              })}
-                </div>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -631,9 +911,22 @@ export function TeamSuperOverPage() {
           </Card>
         )}
 
-        <footer className="team-super-over-footer">
-          <Link className="mv-button mv-button--secondary" to="/team">Back to Awaiting Room</Link>
-          <Link className="mv-button mv-button--ghost" to="/team/leaderboard">View leaderboard</Link>
+        <footer className={ended ? 'team-super-over-footer team-super-over-footer--result' : 'team-super-over-footer'}>
+          {ended ? (
+            <div className="team-super-over-result-actions">
+              <Link className="team-super-over-action team-super-over-action--secondary" to="/team">
+                Back to Awaiting Room
+              </Link>
+              <Link className="team-super-over-action team-super-over-action--primary" to="/team/leaderboard">
+                View Leaderboard
+              </Link>
+            </div>
+          ) : (
+            <>
+              <Link className="mv-button mv-button--secondary" to="/team">Back to Awaiting Room</Link>
+              <Link className="mv-button mv-button--ghost" to="/team/leaderboard">View leaderboard</Link>
+            </>
+          )}
         </footer>
       </div>
     </main>

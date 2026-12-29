@@ -11,7 +11,9 @@ import java.util.UUID;
  * published, teams are evaluated on cumulative score across Rounds 1–4.
  * Teams tied at the maximum cumulative score are compared on Round 4
  * correct-answer counts; only teams still tied after that comparison are
- * Super Over eligible.
+ * Super Over eligible. Teams that participated in Round 4 but did not remain
+ * tied are listed as ineligible with a reason, so the Admin can see why they
+ * were excluded.
  * <p>
  * Nothing is enrolled automatically; an authorized ACTIVE Admin manually
  * selects at least two eligible teams on Super Over creation. No answer keys,
@@ -24,6 +26,7 @@ public record SuperOverEligibilityView(
         RoundStatus round4Status,
         int maxCumulativeScore,
         int round4CorrectAnswers,
-        List<SuperOverEligibilityTeamView> eligibleTeams
+        List<SuperOverEligibilityTeamView> eligibleTeams,
+        List<SuperOverIneligibleTeamView> ineligibleTeams
 ) {
 }

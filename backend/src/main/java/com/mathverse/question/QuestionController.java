@@ -130,6 +130,20 @@ public class QuestionController {
     }
 
     /**
+     * Mark a PUBLISHED Super Over question back to READY.
+     * Allows admin to unbundle published questions so the five-question bank
+     * can be rebalanced (1–2 PUBLISHED, remaining READY).
+     */
+    @PostMapping("/{questionId}/published-back-to-ready")
+    public QuestionAdminView markPublishedBackToReady(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID questionId
+    ) {
+        AdminUser admin = resolveAdmin(principal);
+        return execute(() -> toView(questionService.markPublishedBackToReady(questionId, admin)));
+    }
+
+    /**
      * Admin-only discovery of prepared READY SUPER_OVER questions for Super Over
      * selection. Returns fields needed to display and select questions (IDs,
      * content, options); correct answers are never exposed. Admin selects one or

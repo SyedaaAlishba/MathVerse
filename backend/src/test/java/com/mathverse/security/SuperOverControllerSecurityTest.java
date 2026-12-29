@@ -93,7 +93,8 @@ class SuperOverControllerSecurityTest {
                 1350,
                 3,
                 List.of(new SuperOverEligibilityTeamView(eligibleTeamId, "Team Alpha", 1350, 3),
-                        new SuperOverEligibilityTeamView(UUID.randomUUID(), "Team Beta", 1350, 3)));
+                        new SuperOverEligibilityTeamView(UUID.randomUUID(), "Team Beta", 1350, 3)),
+                List.of());
         when(superOverService.getSuperOverEligibility(eq(competitionId), any(AdminUser.class))).thenReturn(view);
 
         mockMvc.perform(get("/api/v1/admin/super-over/eligibility")

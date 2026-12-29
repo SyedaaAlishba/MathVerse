@@ -809,6 +809,19 @@ export interface SuperOverEligibilityTeamView {
   round4CorrectAnswers: number;
 }
 
+/**
+ * Admin-only Super Over eligibility preview entry for a Round 4 participant
+ * that is <em>not</em> Super Over eligible, with a human-readable reason.
+ * Correct-answer counts are exposed only on this authorized Admin projection.
+ */
+export interface SuperOverIneligibleTeamView {
+  teamId: UUID;
+  teamName: string;
+  cumulativeScore: number;
+  round4CorrectAnswers: number;
+  reason: string;
+}
+
 export type SuperOverRound4Status = 'RESULTS_VERIFIED' | 'RESULTS_PUBLISHED';
 
 export interface SuperOverEligibilityView {
@@ -817,6 +830,7 @@ export interface SuperOverEligibilityView {
   maxCumulativeScore: number;
   round4CorrectAnswers: number;
   eligibleTeams: SuperOverEligibilityTeamView[];
+  ineligibleTeams: SuperOverIneligibleTeamView[];
 }
 
 /**

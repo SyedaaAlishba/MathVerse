@@ -89,3 +89,13 @@ export function submitSuperOverAnswer(
     { method: 'POST', body: request },
   );
 }
+
+/** API §14.3 GET /team/super-over/accepted-answers */
+export function getTeamAcceptedAnswers(): Promise<Record<string, boolean>> {
+  return apiRequest(`/v1/team/super-over/accepted-answers`);
+}
+
+/** API §14.3 GET /team/super-over/selected-options */
+export function getTeamSelectedOptions(): Promise<Record<string, string>> {
+  return apiRequest(`/v1/team/super-over/selected-options`);
+}

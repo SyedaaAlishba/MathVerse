@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -160,6 +161,22 @@ public class SuperOverController {
     @PreAuthorize("hasRole('ROLE_TEAM')")
     public SuperOverTeamView getTeamSuperOver(@AuthenticationPrincipal AuthPrincipal principal) {
         return superOverService.getTeamView(teamId(principal));
+    }
+
+    /** API §14.3 {@code GET /team/super-over/accepted-answers}. */
+    @GetMapping("/team/super-over/accepted-answers")
+    @PreAuthorize("hasRole('ROLE_TEAM')")
+    public Map<UUID, Boolean> getAcceptedAnswers(@AuthenticationPrincipal AuthPrincipal principal) {
+        UUID teamId = teamId(principal);
+        return superOverService.getAcceptedAnswersForTeam(teamId);
+    }
+
+    /** API §14.3 {@code GET /team/super-over/selected-options}. */
+    @GetMapping("/team/super-over/selected-options")
+    @PreAuthorize("hasRole('ROLE_TEAM')")
+    public Map<UUID, UUID> getSelectedOptions(@AuthenticationPrincipal AuthPrincipal principal) {
+        UUID teamId = teamId(principal);
+        return superOverService.getSelectedOptionIdsForTeam(teamId);
     }
 
     /** API §14.3 {@code GET /team/super-over/questions/current}. */

@@ -5,6 +5,7 @@ import {
   createAdminRoundQuestion,
   getAdminRoundQuestions,
   getPreparedSuperOverQuestions,
+  markAdminQuestionPublishedBackToReady,
   markAdminQuestionReady,
   publishSuperOverQuestions,
   updateAdminQuestion,
@@ -891,6 +892,31 @@ export function AdminQuestionsPage() {
     }
   }
 
+  async function handleMarkPublishedBackToReady(questionId: string) {
+    if (actionPending) return;
+    const question = superOverQuestions.find((q) => q.id === questionId);
+    if (question) {
+      if (question.status !== 'PUBLISHED') {
+        setActionError('Only PUBLISHED questions can be moved back to READY.');
+        return;
+      }
+      if (!confirm('Move this published question back to READY?')) {
+        return;
+      }
+    }
+    setActionPending(true);
+    clearFeedback();
+    try {
+      await markAdminQuestionPublishedBackToReady(questionId);
+      setActionSuccess('Question moved back to READY.');
+      await loadSuperOver();
+    } catch (err) {
+      setActionError(errorMessage(err, 'Unable to move question back to READY.'));
+    } finally {
+      setActionPending(false);
+    }
+  }
+
   async function handleArchive(questionId: string) {
     if (actionPending) return;
     setActionPending(true);
@@ -1018,10 +1044,12 @@ export function AdminQuestionsPage() {
       {/* Competition + round context */}
       <section className="admin-q__context" aria-label="Competition and round">
         <div className="admin-q__context-main">
-          <p className="admin-q__label">Competition</p>
-          <p className="admin-q__context-name" data-testid="competition-name">
-            {monitoring?.competitionName || monitoring?.competitionId || 'Unknown competition'}
-          </p>
+          <div className="admin-q__field admin-q__field--round">
+            <label className="admin-q__field-label" htmlFor="competition-name">Competition</label>
+            <p className="admin-q__context-name" data-testid="competition-name">
+              {monitoring?.competitionName || monitoring?.competitionId || 'Unknown competition'}
+            </p>
+          </div>
         </div>
 
         <div className="admin-q__field admin-q__field--round">
@@ -1608,6 +1636,18 @@ export function AdminQuestionsPage() {
                               </li>
                             ))}
                           </ul>
+                        )}
+                        {question.status === 'PUBLISHED' && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="small"
+                            aria-label={`Move ${question.questionText} back to READY`}
+                            onClick={() => void handleMarkPublishedBackToReady(question.id)}
+                            disabled={actionPending}
+                          >
+                            Move to READY
+                          </Button>
                         )}
                       </div>
                     </li>

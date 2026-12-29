@@ -41,6 +41,7 @@ vi.mock('../../src/api/questionApi', () => ({
   getPreparedSuperOverQuestions: vi.fn(),
   isSupportedQuestionImportFile: vi.fn(() => true),
   markAdminQuestionReady: vi.fn(),
+  markAdminQuestionPublishedBackToReady: vi.fn(),
   previewQuestionImport: vi.fn(),
   publishSuperOverQuestions: vi.fn(),
   QUESTION_IMPORT_ACCEPT: '.xlsx,.csv',
@@ -854,5 +855,51 @@ describe('AdminQuestionsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publish selected (1)' }));
 
     expect(await screen.findByText('Super Over requires exactly 5 prepared READY questions')).toBeInTheDocument();
+  });
+
+  it('moves a published Super Over question back to READY', async () => {
+    const publishedQuestion = makeSuperOverQuestion({ id: 'so-pub-1', questionText: 'Published Super Over question', status: 'PUBLISHED' });
+    vi.mocked(getPreparedSuperOverQuestions).mockResolvedValueOnce([publishedQuestion]);
+    renderPage();
+
+    expect(await screen.findByText('Published Super Over question')).toBeInTheDocument();
+
+    // Initially shows "PUBLISHED" status
+    expect(screen.getByText('status PUBLISHED')).toBeInTheDocument();
+
+    // Click "Move to READY" confirmation
+    fireEvent.click(screen.getByRole('button', { name: /move.*published.*back to ready/i }));
+
+    await waitFor(() => expect(markAdminQuestionPublishedBackToReady).toHaveBeenCalledWith('so-pub-1'));
+    await waitFor(() => expect(getPreparedSuperOverQuestions).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByText('Question moved back to READY.')).toBeInTheDocument());
+
+    // Question should now show READY status
+    expect(screen.getByText('status READY')).toBeInTheDocument();
+  });
+
+  it('does not move READY questions back to READY (no-op with error)', async () => {
+    const readyQuestion = makeSuperOverQuestion({ id: 'so-ready-1', questionText: 'Ready Super Over question', status: 'READY' });
+    vi.mocked(getPreparedSuperOverQuestions).mockResolvedValueOnce([readyQuestion]);
+    renderPage();
+
+    // Click "Move to READY" should be disabled or show error since status is not PUBLISHED
+    const moveButton = screen.getByRole('button', { name: /move.*published.*back to ready/i });
+    expect(moveButton).toHaveAttribute('disabled');
+
+    await waitFor(() => expect(markAdminQuestionPublishedBackToReady).not.toHaveBeenCalled());
+  });
+
+  it('surfaces backend error when moving published question fails', async () => {
+    const publishedQuestion = makeSuperOverQuestion({ id: 'so-pub-2', questionText: 'Publish error question', status: 'PUBLISHED' });
+    vi.mocked(getPreparedSuperOverQuestions).mockResolvedValueOnce([publishedQuestion]);
+    vi.mocked(markAdminQuestionPublishedBackToReady).mockRejectedValue(
+      apiError(409, 'Only PUBLISHED questions with 4 options and 1 correct can be moved back to READY'),
+    );
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: /move.*published.*back to ready/i }));
+
+    await waitFor(() => expect(screen.getByText('Only PUBLISHED questions with 4 options and 1 correct can be moved back to READY')).toBeInTheDocument());
   });
 });

@@ -226,12 +226,28 @@ public class SuperOverService {
                         winningTie.round4CorrectAnswers()))
                 .toList();
 
+        Set<UUID> eligibleIds = winningTie.tiedTeams().stream().map(Team::getId).collect(java.util.stream.Collectors.toSet());
+        List<SuperOverIneligibleTeamView> ineligibleTeams = winningTie.allCandidates().stream()
+                .filter(c -> !eligibleIds.contains(c.teamId()))
+                .map(c -> {
+                    String reason;
+                    if (c.cumulativeScore() < winningTie.maxCumulativePoints()) {
+                        reason = "Below maximum cumulative score (" + c.cumulativeScore() + " < " + winningTie.maxCumulativePoints() + ")";
+                    } else {
+                        reason = "Lost Round 4 tiebreaker (" + c.round4CorrectAnswers() + " correct < " + winningTie.round4CorrectAnswers() + " needed)";
+                    }
+                    return new SuperOverIneligibleTeamView(
+                            c.teamId(), c.teamName(), c.cumulativeScore(), c.round4CorrectAnswers(), reason);
+                })
+                .toList();
+
         return new SuperOverEligibilityView(
                 compId,
                 round4.getStatus(),
                 winningTie.maxCumulativePoints(),
                 winningTie.round4CorrectAnswers(),
-                eligibleTeams);
+                eligibleTeams,
+                ineligibleTeams);
     }
 
     // =====================================================================
@@ -994,6 +1010,36 @@ public class SuperOverService {
     // =====================================================================
 
     @Transactional(readOnly = true)
+    public Map<UUID, Boolean> getAcceptedAnswersForTeam(UUID teamId) {
+        TieBreak tieBreak = findParticipatingTieBreakForTeam(teamId)
+                .orElseThrow(() -> new ResourceNotFoundException("No Super Over found for team: " + teamId));
+        requireParticipant(tieBreak, teamId);
+
+        Map<UUID, Boolean> accepted = new HashMap<>();
+        for (TieBreakQuestion slot : tieBreakQuestionRepository.findByTieBreakIdOrderByQuestionNumberAsc(tieBreak.getId())) {
+            Optional<Submission> sub = submissionRepository.findByTieBreakQuestionIdAndTeamId(slot.getId(), teamId);
+            accepted.put(slot.getId(), sub.isPresent());
+        }
+        return accepted;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<UUID, UUID> getSelectedOptionIdsForTeam(UUID teamId) {
+        TieBreak tieBreak = findParticipatingTieBreakForTeam(teamId)
+                .orElseThrow(() -> new ResourceNotFoundException("No Super Over found for team: " + teamId));
+        requireParticipant(tieBreak, teamId);
+
+        Map<UUID, UUID> selectedOptions = new HashMap<>();
+        for (TieBreakQuestion slot : tieBreakQuestionRepository.findByTieBreakIdOrderByQuestionNumberAsc(tieBreak.getId())) {
+            Optional<Submission> sub = submissionRepository.findByTieBreakQuestionIdAndTeamId(slot.getId(), teamId);
+            if (sub.isPresent() && sub.get().getSelectedOption() != null) {
+                selectedOptions.put(slot.getId(), sub.get().getSelectedOption().getId());
+            }
+        }
+        return selectedOptions;
+    }
+
+    @Transactional(readOnly = true)
     public SuperOverAdminView getAdminView(UUID tieBreakId) {
         TieBreak tieBreak = requireTieBreak(tieBreakId);
         return toAdminView(tieBreak);
@@ -1162,11 +1208,33 @@ public class SuperOverService {
                 .toList());
         // Stable ordering is for deterministic persistence only, never an automatic enrollment.
         tied.sort(Comparator.comparing(Team::getId));
-        return new WinningTie(tied, max, maxCorrect);
+
+        // All Round 4 eligible participants with their scores, for ineligible-team reporting.
+        List<TeamScore> allCandidates = new ArrayList<>();
+        for (Team team : candidates.values()) {
+            UUID teamId = team.getId();
+            allCandidates.add(new TeamScore(
+                    teamId,
+                    team.getTeamName(),
+                    cumulative.getOrDefault(teamId, 0),
+                    r4CorrectAnswers.getOrDefault(teamId, 0)
+            ));
+        }
+
+        return new WinningTie(tied, max, maxCorrect, allCandidates);
     }
 
     /** Result of winning-position tie detection. */
-    private record WinningTie(List<Team> tiedTeams, int maxCumulativePoints, int round4CorrectAnswers) {
+    private record WinningTie(
+            List<Team> tiedTeams,
+            int maxCumulativePoints,
+            int round4CorrectAnswers,
+            List<TeamScore> allCandidates
+    ) {
+    }
+
+    /** A Round 4 eligible participant with its cumulative and Round 4 scores. */
+    private record TeamScore(UUID teamId, String teamName, int cumulativeScore, int round4CorrectAnswers) {
     }
 
     private static List<Question> orderPreparedQuestions(List<Question> prepared) {

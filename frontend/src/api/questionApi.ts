@@ -59,6 +59,13 @@ export function patchAdminQuestion(questionId: string, input: QuestionInput): Pr
   });
 }
 
+/** Admin-only: mark a PUBLISHED Super Over question back to READY. */
+export function markAdminQuestionPublishedBackToReady(questionId: string): Promise<QuestionAdminView> {
+  return apiRequest(`/v1/admin/questions/${encodeURIComponent(questionId)}/published-back-to-ready`, {
+    method: 'POST',
+  });
+}
+
 export function markAdminQuestionReady(questionId: string): Promise<QuestionAdminView> {
   return apiRequest(`/v1/admin/questions/${encodeURIComponent(questionId)}/ready`, { method: 'POST' });
 }

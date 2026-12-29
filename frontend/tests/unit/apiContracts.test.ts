@@ -1,5 +1,5 @@
 import { expectTypeOf, it } from 'vitest';
-import { patchAdminQuestion, publishSuperOverQuestions } from '../../src/api/questionApi';
+import { patchAdminQuestion, publishSuperOverQuestions, markAdminQuestionPublishedBackToReady } from '../../src/api/questionApi';
 import { cancelCompetition, createCompetition } from '../../src/api/competitionApi';
 import { previewDeleteEligibleTeams, deleteEligibleTeams } from '../../src/api/adminApi';
 import { adjustRoundTimer } from '../../src/api/timerApi';
@@ -45,6 +45,11 @@ it('matches verified question publishing and readiness contracts', () => {
   expectTypeOf<Parameters<typeof publishSuperOverQuestions>[0]>().toEqualTypeOf<string[]>();
   expectTypeOf<ReturnType<typeof publishSuperOverQuestions>>().toEqualTypeOf<Promise<QuestionAdminView[]>>();
   expectTypeOf<Parameters<typeof startRound>[0]>().toEqualTypeOf<string>();
+});
+
+it('matches markPublishedBackToReady contract', () => {
+  expectTypeOf<Parameters<typeof markAdminQuestionPublishedBackToReady>[0]>().toEqualTypeOf<string>();
+  expectTypeOf<ReturnType<typeof markAdminQuestionPublishedBackToReady>>().toEqualTypeOf<Promise<QuestionAdminView>>();
 });
 
 it('matches verified timer adjustment, competition creation, and results contracts', () => {

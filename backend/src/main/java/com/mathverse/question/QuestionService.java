@@ -198,6 +198,47 @@ public class QuestionService {
         return saved;
     }
 
+    /**
+     * Mark a PUBLISHED Super Over question back to READY.
+     * Allows admin to unbundle published questions so the five-question bank
+     * can be rebalanced (1–2 PUBLISHED, remaining READY).
+     */
+    @Transactional
+    public Question markPublishedBackToReady(UUID questionId, AdminUser actingAdmin) {
+        requireActiveAdmin(actingAdmin);
+        if (questionId == null) {
+            throw new InvalidRequestException("questionId must not be null");
+        }
+
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Question not found: " + questionId));
+
+        if (question.getStatus() != QuestionStatus.PUBLISHED) {
+            throw new InvalidStateTransitionException("Only PUBLISHED questions can be moved back to READY");
+        }
+
+        // Super Over questions must be HARD with zero points; other scopes are permitted
+        // since this is a generic status transition, but we still verify basic validity.
+        List<QuestionOption> options = questionOptionRepository.findByQuestionIdOrderByOptionLabelAsc(questionId);
+        if (options.size() != 4 || options.stream().filter(o -> Boolean.TRUE.equals(o.getIsCorrect())).count() != 1) {
+            throw new InvalidStateTransitionException("Question must have 4 options and exactly 1 correct option");
+        }
+
+        question.setStatus(QuestionStatus.READY);
+        question.setUpdatedBy(actingAdmin);
+        question.setUpdatedAt(Instant.now(clock));
+        Question saved = questionRepository.save(question);
+
+        auditLogService.recordAdminEvent(
+                actingAdmin,
+                "QUESTION_PUBLISHED_BACK_TO_READY",
+                "QUESTION",
+                saved.getId(),
+                Map.of("scope", saved.getQuestionScope().name())
+        );
+        return saved;
+    }
+
     @Transactional
     public Question archiveQuestion(UUID questionId, AdminUser actingAdmin) {
         requireActiveAdmin(actingAdmin);
@@ -290,6 +331,15 @@ public class QuestionService {
                 throw new InvalidStateTransitionException("Prepared Super Over questions must be HARD with a zero question-bank point value");
             }
         }
+        // Validate each selected question has 4 options and exactly 1 correct answer
+        // (consistent with markReady() and getPreparedSuperOverQuestions())
+        for (Question q : readySuperOver) {
+            List<QuestionOption> options = questionOptionRepository.findByQuestionIdOrderByOptionLabelAsc(q.getId());
+            if (options.size() != 4 || options.stream().filter(o -> Boolean.TRUE.equals(o.getIsCorrect())).count() != 1) {
+                throw new InvalidStateTransitionException(
+                        "Super Over question must have 4 options and exactly 1 correct option before publication");
+            }
+        }
         if (questionIds == null || questionIds.isEmpty() || questionIds.size() > 2
                 || questionIds.stream().anyMatch(Objects::isNull)
                 || new HashSet<>(questionIds).size() != questionIds.size()) {
@@ -378,21 +428,28 @@ public class QuestionService {
 
     /**
      * Admin-only discovery of prepared Super Over questions: scope
-     * {@code SUPER_OVER}, status {@code READY}. Returns only eligible prepared
-     * READY questions with the fields needed to display and select one or two
-     * for publication; correct answers are never exposed. Selection and
-     * publication reuse {@link #publishSuperOverQuestions(List, AdminUser)}
-     * unchanged. Ordered by creation time ascending then id ascending.
+     * {@code SUPER_OVER}, status {@code READY} or {@code PUBLISHED}. Returns
+     * eligible prepared questions with the fields needed to display and select
+     * one or two for publication; correct answers are never exposed. PUBLISHED
+     * questions are included so the Admin can move them back to READY for
+     * rebalancing the five-question bank. Selection and publication reuse
+     * {@link #publishSuperOverQuestions(List, AdminUser)} unchanged. Ordered by
+     * creation time ascending then id ascending.
      */
     @Transactional(readOnly = true)
     public List<SuperOverPreparedQuestionView> getPreparedSuperOverQuestions() {
-        List<Question> prepared = new ArrayList<>(questionRepository.findByQuestionScopeAndStatus(
-                QuestionScope.SUPER_OVER, QuestionStatus.READY));
-        prepared.sort(Comparator
+        List<Question> ready = questionRepository.findByQuestionScopeAndStatus(
+                QuestionScope.SUPER_OVER, QuestionStatus.READY);
+        List<Question> published = questionRepository.findByQuestionScopeAndStatus(
+                QuestionScope.SUPER_OVER, QuestionStatus.PUBLISHED);
+        List<Question> all = new ArrayList<>();
+        all.addAll(ready);
+        all.addAll(published);
+        all.sort(Comparator
                 .comparing(Question::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(Question::getId, Comparator.nullsLast(Comparator.naturalOrder())));
         List<SuperOverPreparedQuestionView> eligible = new ArrayList<>();
-        for (Question question : prepared) {
+        for (Question question : all) {
             // Only eligible prepared questions: HARD, zero point-bank value,
             // four options, exactly one correct key, scope/status already filtered.
             if (question.getDifficulty() != QuestionDifficulty.HARD

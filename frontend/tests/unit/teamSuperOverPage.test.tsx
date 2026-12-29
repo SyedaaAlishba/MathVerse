@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError, apiClient } from '../../src/api/httpClient';
@@ -23,6 +23,8 @@ vi.mock('../../src/api/superOverApi', () => ({
   getTeamSuperOver: vi.fn(),
   getCurrentSuperOverQuestion: vi.fn(),
   submitSuperOverAnswer: vi.fn(),
+  getTeamAcceptedAnswers: vi.fn().mockResolvedValue({}),
+  getTeamSelectedOptions: vi.fn().mockResolvedValue({}),
 }));
 vi.mock('../../src/api/teamApi', () => ({
   getTeamState: vi.fn(),
@@ -171,7 +173,7 @@ describe('TeamSuperOverPage', () => {
     expect(getCurrentSuperOverQuestion).not.toHaveBeenCalled();
   });
 
-  it('displays both published Super Over questions simultaneously with the shared server timer', async () => {
+  it('displays one Super Over question at a time with numbered navigation and preserves selected answers', async () => {
     vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
       status: 'ACTIVE',
       questions: [
@@ -188,13 +190,24 @@ describe('TeamSuperOverPage', () => {
     renderSuperOver();
 
     expect(await screen.findByText('Hard tie-break question')).toBeInTheDocument();
-    expect(screen.getByText('Second hard tie-break question')).toBeInTheDocument();
-    expect(screen.getByText('Time remaining')).toBeInTheDocument();
-    // Clock-based recalculation from deadlineAt - serverTime; initial value
-    // is derived from the server-provided deadline and client time.
+    expect(screen.queryByText('Second hard tie-break question')).not.toBeInTheDocument();
     expect(screen.getByText('Time remaining')).toBeInTheDocument();
     expect(screen.getByText('05:00')).toBeInTheDocument();
     expect(getCurrentSuperOverQuestion).toHaveBeenCalledTimes(1);
+
+    const nav1 = screen.getByRole('button', { name: /Question 1/i });
+    const nav2 = screen.getByRole('button', { name: /Question 2/i });
+    expect(nav1).toHaveAttribute('aria-current', 'step');
+
+    fireEvent.click(screen.getByRole('radio', { name: /A\s*Correct choice/ }));
+    fireEvent.click(nav2);
+    expect(screen.getByText('Second hard tie-break question')).toBeInTheDocument();
+    expect(screen.queryByText('Hard tie-break question')).not.toBeInTheDocument();
+    expect(nav2).toHaveAttribute('aria-current', 'step');
+
+    fireEvent.click(nav1);
+    expect(screen.getByText('Hard tie-break question')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /A\s*Correct choice/ })).toBeChecked();
   });
 
   it('typesets mathematical annotations in Super Over questions and options', async () => {
@@ -298,11 +311,14 @@ describe('TeamSuperOverPage', () => {
 
     renderSuperOver();
 
-    expect(await screen.findByText(/The Super Over has ended/i)).toBeInTheDocument();
-    expect(screen.getByText(/The winning team is Other Team/i)).toBeInTheDocument();
-    const standings = screen.getByRole('list', { name: 'Super Over standings' });
-    expect(within(standings).getByText('Comet Team')).toBeInTheDocument();
-    expect(within(standings).getByText('Other Team')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Super Over Result/i })).toBeInTheDocument();
+    expect(screen.queryByText('Completed')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /The winning team is Other Team\s*!/i })).toBeInTheDocument();
+    expect(screen.queryByText(/The shared server-authoritative tie-break has finished/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No competition points were awarded/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Super Over standings' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Awaiting Room' })).toHaveAttribute('href', '/team');
+    expect(screen.getByRole('link', { name: 'View Leaderboard' })).toHaveAttribute('href', '/team/leaderboard');
     expect(submitSuperOverAnswer).not.toHaveBeenCalled();
   });
 
@@ -316,8 +332,9 @@ describe('TeamSuperOverPage', () => {
 
     renderSuperOver();
 
-    expect(await screen.findByText(/The Super Over is unresolved/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Super Over Unresolved/i })).toBeInTheDocument();
     expect(screen.getByText(/awaiting an organizer resolution/i)).toBeInTheDocument();
+    expect(screen.queryByText(/The winning team is/i)).not.toBeInTheDocument();
   });
 
   it('shows a retryable error state when the Super Over state cannot be loaded', async () => {
