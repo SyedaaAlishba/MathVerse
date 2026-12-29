@@ -18,9 +18,6 @@ import type { SuperOverTeamView, TeamQuestionView, TeamStateView } from '../../t
 import './competition.css';
 import './teamSuperOver.css';
 
-type AcceptedAnswers = Record<string, boolean>;
-type SelectedOptions = Record<string, string>;
-
 const STATE_REFRESH_MS = 5_000;
 
 interface SuperOverQuestionItem {
@@ -262,7 +259,7 @@ export function TeamSuperOverPage() {
           );
           setAcceptedBySlot(acceptedBySlotRestored);
         })
-        .catch((err) => setSubmissionError(normalizeError(err, 'restore-answers'))),
+        .catch((err) => setSubmissionError(errorMessage(normalizeError(err), 'submission'))),
       getTeamSelectedOptions()
         .then((selected) => {
           const selectedBySlotRestored: Record<string, string> = {};
@@ -271,7 +268,7 @@ export function TeamSuperOverPage() {
           );
           setSelectedBySlot(selectedBySlotRestored);
         })
-        .catch((err) => setSubmissionError(normalizeError(err, 'restore-options'))),
+        .catch((err) => setSubmissionError(errorMessage(normalizeError(err), 'submission'))),
     ]).then((results) => {
       // Only mark restoration complete if both promises fulfilled successfully.
       const bothFulfilled = results.every(

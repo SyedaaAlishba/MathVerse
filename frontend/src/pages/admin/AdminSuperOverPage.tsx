@@ -35,7 +35,6 @@ import type {
   QuestionInput,
   SuperOverAdminView,
   SuperOverEligibilityView,
-  SuperOverIneligibleTeamView,
   SuperOverPreparedQuestionView,
   SuperOverQuestionSlotView,
   TieBreakStatus,

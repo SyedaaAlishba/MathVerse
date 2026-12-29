@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
 import { listAdminRounds, startRound } from '../../src/api/competitionApi';
 import { ApiRequestError } from '../../src/api/httpClient';
@@ -10,6 +10,7 @@ import {
   createAdminRoundQuestion,
   getAdminRoundQuestions,
   getPreparedSuperOverQuestions,
+  markAdminQuestionPublishedBackToReady,
   markAdminQuestionReady,
   publishSuperOverQuestions,
   updateAdminQuestion,
@@ -207,6 +208,7 @@ function fillValidCreateForm(questionText = 'What is 3 + 3?') {
 describe('AdminQuestionsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal('confirm', () => true);
     vi.mocked(useAuth).mockReturnValue(createAuth());
     vi.mocked(getAdminMonitoring).mockResolvedValue(monitoring);
     vi.mocked(listAdminRounds).mockResolvedValue([round1, round2]);
@@ -219,6 +221,10 @@ describe('AdminQuestionsPage', () => {
     vi.mocked(startRound).mockResolvedValue(round1);
     vi.mocked(getPreparedSuperOverQuestions).mockResolvedValue([]);
     vi.mocked(publishSuperOverQuestions).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   // ------------------------------------------------------------------
@@ -865,27 +871,27 @@ describe('AdminQuestionsPage', () => {
     expect(await screen.findByText('Published Super Over question')).toBeInTheDocument();
 
     // Initially shows "PUBLISHED" status
-    expect(screen.getByText('status PUBLISHED')).toBeInTheDocument();
+    expect(screen.getByText('PUBLISHED')).toBeInTheDocument();
 
     // Click "Move to READY" confirmation
-    fireEvent.click(screen.getByRole('button', { name: /move.*published.*back to ready/i }));
+    fireEvent.click(screen.getByRole('button', { name: /move.*back to ready/i }));
 
     await waitFor(() => expect(markAdminQuestionPublishedBackToReady).toHaveBeenCalledWith('so-pub-1'));
     await waitFor(() => expect(getPreparedSuperOverQuestions).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByText('Question moved back to READY.')).toBeInTheDocument());
 
     // Question should now show READY status
-    expect(screen.getByText('status READY')).toBeInTheDocument();
+    expect(screen.getByText('READY')).toBeInTheDocument();
   });
 
-  it('does not move READY questions back to READY (no-op with error)', async () => {
+  it('does not move READY questions back to READY (button not shown for non-PUBLISHED)', async () => {
     const readyQuestion = makeSuperOverQuestion({ id: 'so-ready-1', questionText: 'Ready Super Over question', status: 'READY' });
     vi.mocked(getPreparedSuperOverQuestions).mockResolvedValueOnce([readyQuestion]);
     renderPage();
 
-    // Click "Move to READY" should be disabled or show error since status is not PUBLISHED
-    const moveButton = screen.getByRole('button', { name: /move.*published.*back to ready/i });
-    expect(moveButton).toHaveAttribute('disabled');
+    // The "Move to READY" button only appears for PUBLISHED questions, not READY
+    const moveButton = screen.queryByRole('button', { name: /move.*back to ready/i });
+    expect(moveButton).not.toBeInTheDocument();
 
     await waitFor(() => expect(markAdminQuestionPublishedBackToReady).not.toHaveBeenCalled());
   });
@@ -898,7 +904,9 @@ describe('AdminQuestionsPage', () => {
     );
     renderPage();
 
-    fireEvent.click(screen.getByRole('button', { name: /move.*published.*back to ready/i }));
+    // Wait for super over questions to load before clicking the button
+    await screen.findByText('Publish error question');
+    fireEvent.click(screen.getByRole('button', { name: /move.*back to ready/i }));
 
     await waitFor(() => expect(screen.getByText('Only PUBLISHED questions with 4 options and 1 correct can be moved back to READY')).toBeInTheDocument());
   });

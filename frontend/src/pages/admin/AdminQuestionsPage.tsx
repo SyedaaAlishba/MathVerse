@@ -1,4 +1,4 @@
-ï»¿import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   archiveAdminQuestion,
@@ -540,7 +540,7 @@ function QuestionForm({
               disabled={submitting || imageUploading}
               onChange={(event) => void handleImageUpload(event)}
             />
-            {imageUploading && <p className="admin-q__muted" role="status">Uploading imageâ€¦</p>}
+            {imageUploading && <p className="admin-q__muted" role="status">Uploading image…</p>}
           </div>
 
           {form.mediaUrl && (
@@ -584,7 +584,7 @@ function QuestionForm({
 
         <div className="admin-q__subhead">
           <h3 className="admin-q__subheading">Options</h3>
-          <span className="admin-q__muted">4 required Â· exactly 1 correct</span>
+          <span className="admin-q__muted">4 required · exactly 1 correct</span>
         </div>
 
         <div className="admin-q__options">
@@ -1079,7 +1079,7 @@ export function AdminQuestionsPage() {
           {competitionLoading && <LoadingIndicator label="Loading rounds" compact />}
           <p className="admin-q__muted" data-testid="round-info">
             {selectedRound
-              ? `Round ${selectedRound.roundNumber} - ${selectedRound.roundName} Â· status ${selectedRound.status}`
+              ? `Round ${selectedRound.roundNumber} - ${selectedRound.roundName} · status ${selectedRound.status}`
               : 'Round - no round selected'}
           </p>
         </div>
@@ -1412,7 +1412,7 @@ export function AdminQuestionsPage() {
                         </p>
                         <p className="admin-q__list-meta">
                           {opt.contentFormat ?? '-'}
-                          {opt.mediaUrl ? ` Â· ${opt.mediaUrl}` : ''}
+                          {opt.mediaUrl ? ` · ${opt.mediaUrl}` : ''}
                         </p>
                       </div>
                     </li>
@@ -1625,8 +1625,8 @@ export function AdminQuestionsPage() {
                       <div className="admin-q__list-body">
                         <p className="admin-q__list-title" data-testid="question-text"><QuestionText text={question.questionText} /></p>
                         <p className="admin-q__list-meta">
-                          {question.difficulty ?? '-'} Â· {question.contentFormat ?? '-'} Â· points{' '}
-                          {question.points ?? 0} Â· status {question.status}
+                          {question.difficulty ?? '-'} · {question.contentFormat ?? '-'} · points{' '}
+                          {question.points ?? 0} · status {question.status}
                         </p>
                         {(question.options ?? []).length > 0 && (
                           <ul className="admin-q__list" aria-label={`Options for ${question.id}`}>
@@ -1641,7 +1641,7 @@ export function AdminQuestionsPage() {
                           <Button
                             type="button"
                             variant="ghost"
-                            size="small"
+
                             aria-label={`Move ${question.questionText} back to READY`}
                             onClick={() => void handleMarkPublishedBackToReady(question.id)}
                             disabled={actionPending}
