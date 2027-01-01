@@ -13,6 +13,7 @@ import { TeamSuperOverPage } from '../../src/pages/team/TeamSuperOverPage';
 import type { AuthContextValue } from '../../src/context/AuthContext';
 import type {
   SuperOverQuestionSlotView,
+  SuperOverStandingView,
   SuperOverTeamView,
   TeamQuestionView,
   TeamStateView,
@@ -77,6 +78,16 @@ function slot(overrides: Partial<SuperOverQuestionSlotView> = {}): SuperOverQues
     startedAt: '2026-12-08T10:00:00Z',
     deadlineAt: '2026-12-08T10:05:00Z',
     closedAt: null,
+    ...overrides,
+  };
+}
+
+function standing(overrides: Partial<SuperOverStandingView> = {}): SuperOverStandingView {
+  return {
+    teamId: 'team-1',
+    teamName: 'Team One',
+    score: 100,
+    placement: 1,
     ...overrides,
   };
 }
@@ -303,8 +314,8 @@ describe('TeamSuperOverPage', () => {
       currentQuestionNumber: 2,
       questions: [],
       standings: [
-        { teamId: 'team-2', teamName: 'Other Team', score: 100 },
-        { teamId: 'team-1', teamName: 'Comet Team', score: 100 },
+        { teamId: 'team-2', teamName: 'Other Team', score: 100, placement: 1 },
+        { teamId: 'team-1', teamName: 'Comet Team', score: 100, placement: 2 },
       ],
       winnerTeamId: 'team-2',
     }));
@@ -322,12 +333,155 @@ describe('TeamSuperOverPage', () => {
     expect(submitSuperOverAnswer).not.toHaveBeenCalled();
   });
 
-  it('shows the unresolved Super Over state awaiting an organizer resolution', async () => {
+  it('shows the runner-up for a completed two-team result without inventing further places', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-1',
+      standings: [
+        { teamId: 'team-1', teamName: 'Comet Team', score: 200, placement: 1 },
+        { teamId: 'team-2', teamName: 'Other Team', score: 100, placement: 2 },
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Comet Team\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('Runner-up')).toBeInTheDocument();
+    expect(screen.getByText('Other Team')).toBeInTheDocument();
+    expect(screen.queryByText(/1st place/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/2nd place/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Third place')).not.toBeInTheDocument();
+    expect(screen.queryByText(/3rd place/i)).not.toBeInTheDocument();
+  });
+
+  it('does not show placements when a completed Super Over has no confirmed winner', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: null,
+      standings: [
+        { teamId: 'team-alpha', teamName: 'Alpha', score: 300, placement: 1 },
+        { teamId: 'team-beta', teamName: 'Beta', score: 200, placement: 2 },
+        { teamId: 'team-gamma', teamName: 'Gamma', score: 100, placement: 3 },
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /Super Over Completed/i })).toBeInTheDocument();
+    expect(screen.getByText(/winning team could not be identified/i)).toBeInTheDocument();
+    expect(screen.queryByText('Runner-up')).not.toBeInTheDocument();
+    expect(screen.queryByText('Third place')).not.toBeInTheDocument();
+    expect(screen.queryByText('1st place')).not.toBeInTheDocument();
+    expect(screen.queryByText('2nd place')).not.toBeInTheDocument();
+    expect(screen.queryByText('3rd place')).not.toBeInTheDocument();
+  });
+
+  it('shows 1st, 2nd and 3rd place placements when 3 teams participate', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        { teamId: 'team-alpha', teamName: 'Alpha', score: 300, placement: 1 },
+        { teamId: 'team-beta', teamName: 'Beta', score: 200, placement: 2 },
+        { teamId: 'team-gamma', teamName: 'Gamma', score: 100, placement: 3 },
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /Super Over Result/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('Runner-up')).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.getByText('Third place')).toBeInTheDocument();
+    expect(screen.getByText('Gamma')).toBeInTheDocument();
+  });
+
+  it('shows tied teams sharing 2nd place with no third place when only 3 teams', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        { teamId: 'team-alpha', teamName: 'Alpha', score: 300, placement: 1 },
+        { teamId: 'team-beta', teamName: 'Beta', score: 100, placement: 2 },
+        { teamId: 'team-gamma', teamName: 'Gamma', score: 100, placement: 2 },
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('Runner-up')).toBeInTheDocument();
+    expect(screen.getByText('Beta, Gamma')).toBeInTheDocument();
+    expect(screen.queryByText('Third place')).not.toBeInTheDocument();
+  });
+
+  it('shows tied teams sharing 3rd place', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        { teamId: 'team-alpha', teamName: 'Alpha', score: 300, placement: 1 },
+        { teamId: 'team-beta', teamName: 'Beta', score: 200, placement: 2 },
+        { teamId: 'team-gamma', teamName: 'Gamma', score: 100, placement: 3 },
+        { teamId: 'team-delta', teamName: 'Delta', score: 100, placement: 3 },
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('Runner-up')).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.getByText('Third place')).toBeInTheDocument();
+    expect(screen.getByText('Gamma, Delta')).toBeInTheDocument();
+  });
+
+  it('uses consecutive ranking after ties (1, 2, 2, 3, 4) without skipping positions', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        { teamId: 'team-alpha', teamName: 'Alpha', score: 400, placement: 1 },
+        { teamId: 'team-beta', teamName: 'Beta', score: 200, placement: 2 },
+        { teamId: 'team-gamma', teamName: 'Gamma', score: 200, placement: 2 },
+        { teamId: 'team-delta', teamName: 'Delta', score: 100, placement: 3 },
+        { teamId: 'team-epsilon', teamName: 'Epsilon', score: 0, placement: 4 },
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('Runner-up')).toBeInTheDocument();
+    expect(screen.getByText('Beta, Gamma')).toBeInTheDocument();
+    expect(screen.getByText('Third place')).toBeInTheDocument();
+    expect(screen.getByText('Delta')).toBeInTheDocument();
+  });
+
+  it('shows all participants as a read-only ranking list for an unresolved Super Over', async () => {
     vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
       status: 'UNRESOLVED',
-      winnerTeamId: null,
+      currentQuestionNumber: 2,
       questions: [],
-      standings: [{ teamId: 'team-1', teamName: 'Comet Team', score: 100 }],
+      winnerTeamId: null,
+      standings: [
+        { teamId: 'team-alpha', teamName: 'Alpha', score: 200, placement: 1 },
+        { teamId: 'team-beta', teamName: 'Beta', score: 100, placement: 2 },
+        { teamId: 'team-gamma', teamName: 'Gamma', score: 100, placement: 2 },
+      ],
     }));
 
     renderSuperOver();
@@ -335,6 +489,271 @@ describe('TeamSuperOverPage', () => {
     expect(await screen.findByRole('heading', { name: /Super Over Unresolved/i })).toBeInTheDocument();
     expect(screen.getByText(/awaiting an organizer resolution/i)).toBeInTheDocument();
     expect(screen.queryByText(/The winning team is/i)).not.toBeInTheDocument();
+
+    expect(screen.getByText('1st place')).toBeInTheDocument();
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.getByText('Runner-up')).toBeInTheDocument();
+    expect(screen.getByText('Beta, Gamma')).toBeInTheDocument();
+  });
+
+  it('shows every placement after the winner when more than three placements exist', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 400, placement: 1 }),
+        standing({ teamId: 'team-beta', teamName: 'Beta', score: 300, placement: 2 }),
+        standing({ teamId: 'team-gamma', teamName: 'Gamma', score: 200, placement: 3 }),
+        standing({ teamId: 'team-delta', teamName: 'Delta', score: 100, placement: 4 }),
+        standing({ teamId: 'team-epsilon', teamName: 'Epsilon', score: 0, placement: 5 }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('Runner-up')).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.getByText('Third place')).toBeInTheDocument();
+    expect(screen.getByText('Gamma')).toBeInTheDocument();
+    expect(screen.getByText('4th place')).toBeInTheDocument();
+    expect(screen.getByText('Delta')).toBeInTheDocument();
+    expect(screen.getByText('5th place')).toBeInTheDocument();
+    expect(screen.getByText('Epsilon')).toBeInTheDocument();
+  });
+
+  it('lists every participant at placement 1 for an unresolved Super Over with no distinct ranks', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'UNRESOLVED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: null,
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 200, placement: 1 }),
+        standing({ teamId: 'team-beta', teamName: 'Beta', score: 200, placement: 1 }),
+        standing({ teamId: 'team-gamma', teamName: 'Gamma', score: 200, placement: 1 }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /Super Over Unresolved/i })).toBeInTheDocument();
+    expect(screen.getByText(/awaiting an organizer resolution/i)).toBeInTheDocument();
+    expect(screen.queryByText(/The winning team is/i)).not.toBeInTheDocument();
+
+    expect(screen.getByText('1st place')).toBeInTheDocument();
+    expect(screen.getByText('Alpha, Beta, Gamma')).toBeInTheDocument();
+  });
+
+  it('shows the unresolved Super Over state awaiting an organizer resolution', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'UNRESOLVED',
+      winnerTeamId: null,
+      questions: [],
+      standings: [{ teamId: 'team-1', teamName: 'Comet Team', score: 100, placement: 1 }],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /Super Over Unresolved/i })).toBeInTheDocument();
+    expect(screen.getByText(/awaiting an organizer resolution/i)).toBeInTheDocument();
+    expect(screen.queryByText(/The winning team is/i)).not.toBeInTheDocument();
+  });
+
+  it('renders correct ordinal labels for 11th, 12th and 13th place', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 400, placement: 1 }),
+        standing({ teamId: 'team-eleven', teamName: 'Eleven', score: 50, placement: 11 }),
+        standing({ teamId: 'team-twelve', teamName: 'Twelve', score: 40, placement: 12 }),
+        standing({ teamId: 'team-thirteen', teamName: 'Thirteen', score: 30, placement: 13 }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('11th place')).toBeInTheDocument();
+    expect(screen.getByText('Eleven')).toBeInTheDocument();
+    expect(screen.getByText('12th place')).toBeInTheDocument();
+    expect(screen.getByText('Twelve')).toBeInTheDocument();
+    expect(screen.getByText('13th place')).toBeInTheDocument();
+    expect(screen.getByText('Thirteen')).toBeInTheDocument();
+  });
+
+  it('renders correct ordinal labels for 21st, 22nd and 23rd place', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 400, placement: 1 }),
+        standing({ teamId: 'team-21', teamName: 'TwentyOne', score: 50, placement: 21 }),
+        standing({ teamId: 'team-22', teamName: 'TwentyTwo', score: 40, placement: 22 }),
+        standing({ teamId: 'team-23', teamName: 'TwentyThree', score: 30, placement: 23 }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('21st place')).toBeInTheDocument();
+    expect(screen.getByText('TwentyOne')).toBeInTheDocument();
+    expect(screen.getByText('22nd place')).toBeInTheDocument();
+    expect(screen.getByText('TwentyTwo')).toBeInTheDocument();
+    expect(screen.getByText('23rd place')).toBeInTheDocument();
+    expect(screen.getByText('TwentyThree')).toBeInTheDocument();
+  });
+
+  it('renders correct ordinal labels for 31st, 32nd and 33rd place', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 400, placement: 1 }),
+        standing({ teamId: 'team-31', teamName: 'ThirtyOne', score: 50, placement: 31 }),
+        standing({ teamId: 'team-32', teamName: 'ThirtyTwo', score: 40, placement: 32 }),
+        standing({ teamId: 'team-33', teamName: 'ThirtyThree', score: 30, placement: 33 }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('31st place')).toBeInTheDocument();
+    expect(screen.getByText('ThirtyOne')).toBeInTheDocument();
+    expect(screen.getByText('32nd place')).toBeInTheDocument();
+    expect(screen.getByText('ThirtyTwo')).toBeInTheDocument();
+    expect(screen.getByText('33rd place')).toBeInTheDocument();
+    expect(screen.getByText('ThirtyThree')).toBeInTheDocument();
+  });
+
+  it('renders correct ordinal labels for 111th, 112th and 113th place', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 400, placement: 1 }),
+        standing({ teamId: 'team-111', teamName: 'OneEleven', score: 50, placement: 111 }),
+        standing({ teamId: 'team-112', teamName: 'OneTwelve', score: 40, placement: 112 }),
+        standing({ teamId: 'team-113', teamName: 'OneThirteen', score: 30, placement: 113 }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('111th place')).toBeInTheDocument();
+    expect(screen.getByText('OneEleven')).toBeInTheDocument();
+    expect(screen.getByText('112th place')).toBeInTheDocument();
+    expect(screen.getByText('OneTwelve')).toBeInTheDocument();
+    expect(screen.getByText('113th place')).toBeInTheDocument();
+    expect(screen.getByText('OneThirteen')).toBeInTheDocument();
+  });
+
+  it('does not render malformed labels for invalid placement values', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 400, placement: 1 }),
+        standing({ teamId: 'team-fraction', teamName: 'Fraction', score: 50, placement: 1.5 }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.queryByText(/NaNth place/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/0th place/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Invalid placement')).toBeInTheDocument();
+  });
+
+  it('does not render placement groups when the completed winner is missing from standings', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-missing',
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 300, placement: 1 }),
+        standing({ teamId: 'team-beta', teamName: 'Beta', score: 200, placement: 2 }),
+        standing({ teamId: 'team-gamma', teamName: 'Gamma', score: 100, placement: 3 }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /Super Over Completed/i })).toBeInTheDocument();
+    expect(screen.getByText(/winning team could not be identified/i)).toBeInTheDocument();
+    expect(screen.queryByText('Runner-up')).not.toBeInTheDocument();
+    expect(screen.queryByText('Third place')).not.toBeInTheDocument();
+    expect(screen.queryByText('1st place')).not.toBeInTheDocument();
+    expect(screen.queryByText('2nd place')).not.toBeInTheDocument();
+    expect(screen.queryByText('3rd place')).not.toBeInTheDocument();
+  });
+
+  it('renders every placement after the winner for a normal completed result', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'COMPLETED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: 'team-alpha',
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 400, placement: 1 }),
+        standing({ teamId: 'team-beta', teamName: 'Beta', score: 300, placement: 2 }),
+        standing({ teamId: 'team-gamma', teamName: 'Gamma', score: 200, placement: 3 }),
+        standing({ teamId: 'team-delta', teamName: 'Delta', score: 100, placement: 4 }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /The winning team is Alpha\s*!/i })).toBeInTheDocument();
+    expect(screen.getByText('Runner-up')).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.getByText('Third place')).toBeInTheDocument();
+    expect(screen.getByText('Gamma')).toBeInTheDocument();
+    expect(screen.getByText('4th place')).toBeInTheDocument();
+    expect(screen.getByText('Delta')).toBeInTheDocument();
+  });
+
+  it('renders the unresolved Super Over state unchanged', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'UNRESOLVED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: null,
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 200, placement: 1 }),
+        standing({ teamId: 'team-beta', teamName: 'Beta', score: 100, placement: 2 }),
+        standing({ teamId: 'team-gamma', teamName: 'Gamma', score: 100, placement: 2 }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /Super Over Unresolved/i })).toBeInTheDocument();
+    expect(screen.getByText(/awaiting an organizer resolution/i)).toBeInTheDocument();
+    expect(screen.queryByText(/The winning team is/i)).not.toBeInTheDocument();
+
+    expect(screen.getByText('1st place')).toBeInTheDocument();
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.getByText('Runner-up')).toBeInTheDocument();
+    expect(screen.getByText('Beta, Gamma')).toBeInTheDocument();
   });
 
   it('shows a retryable error state when the Super Over state cannot be loaded', async () => {

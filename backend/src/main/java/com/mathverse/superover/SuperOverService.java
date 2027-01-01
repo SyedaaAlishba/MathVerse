@@ -782,12 +782,11 @@ public class SuperOverService {
         Map<UUID, Integer> correctAnswers = new HashMap<>();
         Map<UUID, Instant> earliestCorrectAcceptedAt = new HashMap<>();
         for (UUID participantId : participantIds) correctAnswers.put(participantId, 0);
+        Set<UUID> participantIdSet = new HashSet<>(correctAnswers.keySet());
         for (Submission submission : submissions) {
-            UUID teamId = submission.getTeam() == null ? null : submission.getTeam().getId();
+            if (!isEligibleSuperOverSubmission(submission, participantIdSet, deadline)) continue;
+            UUID teamId = submission.getTeam().getId();
             Instant acceptedAt = submission.getSubmittedAt(); // server-authoritative acceptedAt
-            if (teamId == null || !correctAnswers.containsKey(teamId) || acceptedAt == null
-                    || !acceptedAt.isBefore(deadline)
-                    || !Boolean.TRUE.equals(submission.getIsCorrect())) continue;
             correctAnswers.merge(teamId, 1, Integer::sum);
             earliestCorrectAcceptedAt.merge(teamId, acceptedAt,
                     (left, right) -> left.isBefore(right) ? left : right);
@@ -805,6 +804,23 @@ public class SuperOverService {
         List<UUID> earliestTeams = highestTeams.stream()
                 .filter(teamId -> earliest.equals(earliestCorrectAcceptedAt.get(teamId))).toList();
         return earliestTeams.size() == 1 ? earliestTeams.get(0) : null;
+    }
+
+    /**
+     * Single eligibility rule shared by automatic winner determination and standings.
+     * A submission counts only when it belongs to a registered participant, has a
+     * non-null server-authoritative acceptedAt (submittedAt), was accepted before the
+     * shared deadline, and is correct. A missing deadline is treated defensively as
+     * ineligible rather than inventing a fallback deadline.
+     */
+    private static boolean isEligibleSuperOverSubmission(Submission submission, Set<UUID> participantIds, Instant deadline) {
+        if (submission == null || submission.getTeam() == null || submission.getTeam().getId() == null) return false;
+        Instant acceptedAt = submission.getSubmittedAt();
+        return acceptedAt != null
+                && deadline != null
+                && acceptedAt.isBefore(deadline)
+                && Boolean.TRUE.equals(submission.getIsCorrect())
+                && participantIds.contains(submission.getTeam().getId());
     }
 
     // =====================================================================
@@ -1371,34 +1387,72 @@ public class SuperOverService {
         if (tieBreak.getStatus() != TieBreakStatus.COMPLETED && tieBreak.getStatus() != TieBreakStatus.UNRESOLVED) {
             return List.of();
         }
+        UUID winnerId = tieBreak.getWinnerTeam() == null ? null : tieBreak.getWinnerTeam().getId();
+        Instant deadline = tieBreak.getDeadlineAt();
+
         Map<UUID, Integer> scores = new HashMap<>();
+        Map<UUID, Integer> correctAnswers = new HashMap<>();
         Map<UUID, Instant> earliestCorrect = new HashMap<>();
         Map<UUID, Team> teams = new HashMap<>();
         for (TieBreakParticipant participant : tieBreakParticipantRepository.findByTieBreakId(tieBreak.getId())) {
             UUID id = participant.getTeam().getId();
             teams.put(id, participant.getTeam());
             scores.put(id, 0);
+            correctAnswers.put(id, 0);
         }
+        Set<UUID> participantIds = teams.keySet();
         for (TieBreakQuestion slot : tieBreakQuestionRepository.findByTieBreakIdOrderByQuestionNumberAsc(tieBreak.getId())) {
             for (Submission submission : submissionRepository.findByTieBreakQuestionIdOrderBySubmittedAtAsc(slot.getId())) {
-                if (submission.getTeam() == null || submission.getTeam().getId() == null) continue;
+                if (!isEligibleSuperOverSubmission(submission, participantIds, deadline)) continue;
                 UUID id = submission.getTeam().getId();
-                if (!scores.containsKey(id)) continue;
                 scores.merge(id, intValue(submission.getPointsAwarded()), Integer::sum);
-                if (Boolean.TRUE.equals(submission.getIsCorrect()) && submission.getSubmittedAt() != null) {
-                    earliestCorrect.merge(id, submission.getSubmittedAt(),
-                            (left, right) -> left.isBefore(right) ? left : right);
-                }
+                correctAnswers.merge(id, 1, Integer::sum);
+                earliestCorrect.merge(id, submission.getSubmittedAt(),
+                        (left, right) -> left.isBefore(right) ? left : right);
             }
         }
-        UUID winnerId = tieBreak.getWinnerTeam() == null ? null : tieBreak.getWinnerTeam().getId();
-        return teams.keySet().stream()
-                .sorted(Comparator
-                        .comparing((UUID id) -> !id.equals(winnerId))
-                        .thenComparing((UUID id) -> scores.getOrDefault(id, 0), Comparator.reverseOrder())
-                        .thenComparing(id -> earliestCorrect.get(id), Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(Comparator.naturalOrder()))
-                .map(id -> new SuperOverStandingView(id, teams.get(id).getTeamName(), scores.getOrDefault(id, 0)))
+
+        // Ranking criteria for the remaining (non-winner) teams:
+        // 1. Higher Super Over score; 2. higher correct-answer count;
+        // 3. earlier accepted correct submission timestamp; 4. exact tie shares the position.
+        // The natural-order tie-breaker only stabilises sort order - it never splits a
+        // placement tie, so teams with identical score/correct-answers/timestamp share a rank.
+        Comparator<UUID> rankComparator = Comparator
+                .comparing((UUID id) -> scores.getOrDefault(id, 0), Comparator.reverseOrder())
+                .thenComparing(id -> correctAnswers.getOrDefault(id, 0), Comparator.reverseOrder())
+                .thenComparing(id -> earliestCorrect.get(id), Comparator.nullsLast(Comparator.naturalOrder()));
+        Comparator<UUID> sortComparator = rankComparator.thenComparing(Comparator.naturalOrder());
+
+        // The existing Super Over winner is fixed at placement 1 and is excluded from the
+        // dynamic ranking of the remaining teams. Winner determination itself is unchanged.
+        // Defensive: ignore a winner id that is not a participant row (inconsistent data)
+        // rather than inventing a team row or throwing.
+        boolean winnerPresent = winnerId != null && teams.containsKey(winnerId);
+        List<UUID> ranked = new ArrayList<>(teams.keySet());
+        ranked.removeIf(id -> winnerPresent && id.equals(winnerId));
+        ranked.sort(sortComparator);
+
+        Map<UUID, Integer> placements = new HashMap<>();
+        int placement = winnerPresent ? 2 : 1;
+        for (int i = 0; i < ranked.size(); i++) {
+            if (i > 0 && rankComparator.compare(ranked.get(i - 1), ranked.get(i)) < 0) {
+                placement++;
+            }
+            placements.put(ranked.get(i), placement);
+        }
+
+        List<UUID> ordered = new ArrayList<>();
+        if (winnerPresent) {
+            ordered.add(winnerId);
+        }
+        ordered.addAll(ranked);
+
+        return ordered.stream()
+                .map(id -> new SuperOverStandingView(
+                        id,
+                        teams.get(id).getTeamName(),
+                        scores.getOrDefault(id, 0),
+                        winnerPresent && id.equals(winnerId) ? 1 : placements.get(id)))
                 .toList();
     }
 
