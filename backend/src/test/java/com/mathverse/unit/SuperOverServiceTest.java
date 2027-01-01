@@ -1041,7 +1041,7 @@ class SuperOverServiceTest {
     // Standings and dynamic placements
     // =====================================================================
 
-    private record SubEvent(Instant submittedAt, boolean isCorrect, int pointsAwarded) {
+    private record SubEvent(Instant submittedAt, boolean isCorrect, Integer pointsAwarded) {
     }
 
     private record TeamStanding(UUID teamId, String teamName, List<SubEvent> submissions) {
@@ -1589,9 +1589,11 @@ class SuperOverServiceTest {
 
         List<SuperOverStandingView> standings = service.getTeamView(alpha, tieBreakId).standings();
 
-        assertThat(standings).extracting(SuperOverStandingView::teamId).containsExactly(alpha, beta);
-        assertThat(standings).extracting(SuperOverStandingView::placement).containsExactly(1, 2);
+        assertThat(standings).extracting(SuperOverStandingView::teamId).containsExactlyInAnyOrder(alpha, beta);
+        assertThat(standings).extracting(SuperOverStandingView::teamName).containsExactlyInAnyOrder("Alpha", "Beta");
         assertThat(standings).noneMatch(s -> s.teamId().equals(missingWinner));
+        // Inconsistent COMPLETED state: do not fabricate a confirmed 1st place.
+        assertThat(standings).extracting(SuperOverStandingView::placement).containsOnlyNulls();
     }
 
     @Test
@@ -1650,6 +1652,62 @@ class SuperOverServiceTest {
 
         assertThat(tieBreak.getStatus()).isEqualTo(TieBreakStatus.COMPLETED);
         assertThat(tieBreak.getWinnerTeam()).isEqualTo(alphaTeam);
+    }
+
+    @Test
+    void settleExpiredSuperOverSlots_ignoresNonParticipantCorrectSubmissionWhenResolvingWinner() {
+        UUID tieBreakId = UUID.randomUUID();
+        UUID teamA = UUID.randomUUID();
+        UUID teamB = UUID.randomUUID();
+        UUID outsiderId = UUID.randomUUID();
+        Instant deadline = NOW.minusSeconds(1); // expired
+
+        TieBreak tieBreak = newTieBreak(tieBreakId, TieBreakStatus.ACTIVE, competition);
+        tieBreak.setStartedAt(NOW.minusSeconds(120));
+        tieBreak.setDeadlineAt(deadline);
+        tieBreak.setCurrentQuestionNumber((short) 1);
+
+        Team alphaTeam = team(teamA, "Alpha");
+        Team betaTeam = team(teamB, "Beta");
+        Team outsiderTeam = team(outsiderId, "Outsider");
+
+        TieBreakParticipant pa = BeanUtils.instantiateClass(TieBreakParticipant.class);
+        ReflectionTestUtils.setField(pa, "id", UUID.randomUUID());
+        pa.setTieBreak(tieBreak);
+        pa.setTeam(alphaTeam);
+        TieBreakParticipant pb = BeanUtils.instantiateClass(TieBreakParticipant.class);
+        ReflectionTestUtils.setField(pb, "id", UUID.randomUUID());
+        pb.setTieBreak(tieBreak);
+        pb.setTeam(betaTeam);
+
+        TieBreakQuestion slot1 = slot(tieBreak, 1, deadline);
+        ReflectionTestUtils.setField(slot1, "id", UUID.randomUUID());
+        slot1.setStartedAt(NOW.minusSeconds(120));
+
+        Submission valid = BeanUtils.instantiateClass(Submission.class);
+        ReflectionTestUtils.setField(valid, "team", alphaTeam);
+        ReflectionTestUtils.setField(valid, "isCorrect", true);
+        ReflectionTestUtils.setField(valid, "pointsAwarded", 100);
+        ReflectionTestUtils.setField(valid, "submittedAt", NOW.minusSeconds(30));
+
+        Submission outsiderCorrect = BeanUtils.instantiateClass(Submission.class);
+        ReflectionTestUtils.setField(outsiderCorrect, "team", outsiderTeam);
+        ReflectionTestUtils.setField(outsiderCorrect, "isCorrect", true);
+        ReflectionTestUtils.setField(outsiderCorrect, "pointsAwarded", 100);
+        ReflectionTestUtils.setField(outsiderCorrect, "submittedAt", NOW.minusSeconds(40)); // earlier, but not a participant
+
+        when(tieBreakRepository.findAll()).thenReturn(List.of(tieBreak));
+        when(tieBreakQuestionRepository.findByTieBreakIdOrderByQuestionNumberAsc(tieBreakId)).thenReturn(List.of(slot1));
+        when(tieBreakQuestionRepository.findByIdForUpdate(slot1.getId())).thenReturn(Optional.of(slot1));
+        when(submissionRepository.findByTieBreakQuestionIdOrderBySubmittedAtAsc(slot1.getId())).thenReturn(List.of(valid, outsiderCorrect));
+        when(tieBreakParticipantRepository.findByTieBreakId(tieBreakId)).thenReturn(List.of(pa, pb));
+        when(teamRepository.findById(teamA)).thenReturn(Optional.of(alphaTeam));
+
+        service.settleExpiredSuperOverSlots();
+
+        assertThat(tieBreak.getStatus()).isEqualTo(TieBreakStatus.COMPLETED);
+        assertThat(tieBreak.getWinnerTeam()).isEqualTo(alphaTeam);
+        assertThat(tieBreak.getWinnerTeam().getId()).isNotEqualTo(outsiderId);
     }
 
     @Test
@@ -1850,7 +1908,7 @@ class SuperOverServiceTest {
         return new TeamStanding(teamId, teamName, submissions);
     }
 
-    private SubEvent subEvent(Instant submittedAt, boolean isCorrect, int pointsAwarded) {
+    private SubEvent subEvent(Instant submittedAt, boolean isCorrect, Integer pointsAwarded) {
         return new SubEvent(submittedAt, isCorrect, pointsAwarded);
     }
 
@@ -1859,6 +1917,123 @@ class SuperOverServiceTest {
      * computed standings via the public {@code getTeamView} path. All submissions are placed on
      * the first slot; the second slot is empty.
      */
+    @Test
+    void standings_rankingUsesCorrectAnswerCountOverInconsistentPointsAwarded() {
+        // Regression: pointsAwarded are inconsistent/noisy, but ranking must follow
+        // correct-answer count then earliest accepted correct submission (winner rules).
+        UUID tieBreakId = UUID.randomUUID();
+        UUID alpha = UUID.randomUUID();
+        UUID beta = UUID.randomUUID();
+        UUID gamma = UUID.randomUUID();
+
+        List<SuperOverStandingView> standings = givenStandings(
+                tieBreakId, TieBreakStatus.COMPLETED, alpha,
+                List.of(
+                        teamStanding(alpha, "Alpha", List.of(subEvent(NOW, true, 100))),
+                        // Beta: fewer correct answers but inflated points.
+                        teamStanding(beta, "Beta", List.of(subEvent(NOW.plusSeconds(1), true, 500))),
+                        // Gamma: more correct answers but null/zeroed points.
+                        teamStanding(gamma, "Gamma", List.of(
+                                subEvent(NOW.plusSeconds(2), true, null),
+                                subEvent(NOW.plusSeconds(3), true, 0)))
+                ));
+
+        assertThat(standings).extracting(SuperOverStandingView::teamId).containsExactly(alpha, gamma, beta);
+        assertThat(standings).extracting(SuperOverStandingView::placement).containsExactly(1, 2, 3);
+        SuperOverStandingView gammaStanding = standings.stream().filter(s -> s.teamId().equals(gamma)).findFirst().orElseThrow();
+        SuperOverStandingView betaStanding = standings.stream().filter(s -> s.teamId().equals(beta)).findFirst().orElseThrow();
+        assertThat(gammaStanding.score()).isEqualTo(0); // preserved as-is; does not drive ranking
+        assertThat(betaStanding.score()).isEqualTo(500);
+    }
+
+    @Test
+    void standings_completedWithNullWinner_doesNotFabricateFirstPlace() {
+        UUID tieBreakId = UUID.randomUUID();
+        UUID alpha = UUID.randomUUID();
+        UUID beta = UUID.randomUUID();
+
+        List<SuperOverStandingView> standings = givenStandings(
+                tieBreakId, TieBreakStatus.COMPLETED, null,
+                List.of(
+                        teamStanding(alpha, "Alpha", List.of(subEvent(NOW, true, 100))),
+                        teamStanding(beta, "Beta", List.of(subEvent(NOW.plusSeconds(1), true, 100)))
+                ));
+
+        assertThat(standings).hasSize(2);
+        assertThat(standings).extracting(SuperOverStandingView::teamId).containsExactlyInAnyOrder(alpha, beta);
+        assertThat(standings).extracting(SuperOverStandingView::teamName).containsExactlyInAnyOrder("Alpha", "Beta");
+        assertThat(standings).extracting(SuperOverStandingView::score).containsExactlyInAnyOrder(100, 100);
+        assertThat(standings).extracting(SuperOverStandingView::placement).containsOnlyNulls();
+    }
+
+    @Test
+    void standings_completedWithWinnerNotParticipant_doesNotFabricateFirstPlace() {
+        UUID tieBreakId = UUID.randomUUID();
+        UUID alpha = UUID.randomUUID();
+        UUID beta = UUID.randomUUID();
+        UUID missingWinner = UUID.randomUUID();
+
+        TieBreak tieBreak = newTieBreak(tieBreakId, TieBreakStatus.COMPLETED, competition);
+        tieBreak.setCurrentQuestionNumber((short) 1);
+        tieBreak.setDeadlineAt(NOW.plusSeconds(10_000));
+        tieBreak.setWinnerTeam(team(missingWinner, "Ghost"));
+
+        Team alphaTeam = team(alpha, "Alpha");
+        Team betaTeam = team(beta, "Beta");
+        List<TieBreakParticipant> participants = new ArrayList<>();
+        for (Team t : List.of(alphaTeam, betaTeam)) {
+            TieBreakParticipant p = BeanUtils.instantiateClass(TieBreakParticipant.class);
+            ReflectionTestUtils.setField(p, "id", UUID.randomUUID());
+            p.setTieBreak(tieBreak);
+            p.setTeam(t);
+            participants.add(p);
+        }
+        TieBreakQuestion slot1 = slot(tieBreak, 1, NOW.plusSeconds(60));
+        ReflectionTestUtils.setField(slot1, "id", UUID.randomUUID());
+
+        Submission alphaSub = BeanUtils.instantiateClass(Submission.class);
+        ReflectionTestUtils.setField(alphaSub, "team", alphaTeam);
+        ReflectionTestUtils.setField(alphaSub, "isCorrect", true);
+        ReflectionTestUtils.setField(alphaSub, "pointsAwarded", 100);
+        ReflectionTestUtils.setField(alphaSub, "submittedAt", NOW);
+
+        when(tieBreakRepository.findById(tieBreakId)).thenReturn(Optional.of(tieBreak));
+        lenient().when(tieBreakParticipantRepository.findByTieBreakId(tieBreakId)).thenReturn(participants);
+        lenient().when(tieBreakQuestionRepository.findByTieBreakIdOrderByQuestionNumberAsc(tieBreakId)).thenReturn(List.of(slot1));
+        lenient().when(submissionRepository.findByTieBreakQuestionIdOrderBySubmittedAtAsc(slot1.getId())).thenReturn(List.of(alphaSub));
+        when(teamRepository.findById(alpha)).thenReturn(Optional.of(alphaTeam));
+        when(tieBreakParticipantRepository.existsByTieBreakIdAndTeamId(tieBreakId, alpha)).thenReturn(true);
+
+        List<SuperOverStandingView> standings = service.getTeamView(alpha, tieBreakId).standings();
+
+        assertThat(standings).hasSize(2);
+        assertThat(standings).extracting(SuperOverStandingView::teamId).containsExactlyInAnyOrder(alpha, beta);
+        assertThat(standings).noneMatch(s -> s.teamId().equals(missingWinner));
+        assertThat(standings).extracting(SuperOverStandingView::placement).containsOnlyNulls();
+        // participant data preserved
+        assertThat(standings).extracting(SuperOverStandingView::teamName).containsExactlyInAnyOrder("Alpha", "Beta");
+    }
+
+    @Test
+    void standings_nullDeadline_doesNotCountSubmissionsAsEligible() {
+        UUID tieBreakId = UUID.randomUUID();
+        UUID alpha = UUID.randomUUID();
+        UUID beta = UUID.randomUUID();
+
+        List<SuperOverStandingView> standings = givenStandings(
+                tieBreakId, TieBreakStatus.UNRESOLVED, null,
+                List.of(
+                        teamStanding(alpha, "Alpha", List.of(subEvent(NOW, true, 100))),
+                        teamStanding(beta, "Beta", List.of(subEvent(NOW.plusSeconds(1), true, 100)))
+                ),
+                null /* deadline missing */);
+
+        assertThat(standings).hasSize(2);
+        assertThat(standings).extracting(SuperOverStandingView::score).containsOnly(0);
+        // No confirmed ranking evidence; unresolved with no eligible evidence shares placement.
+        assertThat(standings).extracting(SuperOverStandingView::placement).containsOnly(1);
+    }
+
     private List<SuperOverStandingView> givenStandings(
             UUID tieBreakId, TieBreakStatus status, UUID winnerTeamId, List<TeamStanding> teams) {
         return givenStandings(tieBreakId, status, winnerTeamId, teams, NOW.plusSeconds(10_000));

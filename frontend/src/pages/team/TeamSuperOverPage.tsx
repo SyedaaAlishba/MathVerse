@@ -1005,7 +1005,7 @@ export function TeamSuperOverPage() {
 }
 
 /** Short ordinal for a valid placement (e.g. `1st`, `2nd`, `11th`), or null. */
-function placementOrdinal(placement: number): string | null {
+function placementOrdinal(placement: number | null | undefined): string | null {
   const n = Number(placement);
   if (!Number.isFinite(n) || !Number.isInteger(n) || n < 1) return null;
   const mod100 = n % 100;
@@ -1022,7 +1022,7 @@ function placementOrdinal(placement: number): string | null {
   return `${n}${suffix}`;
 }
 
-function placementLabel(placement: number): string {
+function placementLabel(placement: number | null | undefined): string {
   const n = Number(placement);
   const ordinal = placementOrdinal(placement);
   // Guard against invalid, non-positive, and non-integer placements so we never
@@ -1037,7 +1037,9 @@ function placementLabel(placement: number): string {
 }
 
 function uniquePlacements(standings: SuperOverTeamView['standings']): number[] {
-  return [...new Set((standings ?? []).map((standing) => standing.placement))].sort(
-    (a, b) => a - b,
-  );
+  return [...new Set(
+    (standings ?? [])
+      .map((standing) => standing.placement)
+      .filter((placement): placement is number => placement !== null && placement !== undefined),
+  )].sort((a, b) => Number(a) - Number(b));
 }

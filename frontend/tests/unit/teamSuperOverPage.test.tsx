@@ -682,6 +682,26 @@ describe('TeamSuperOverPage', () => {
     expect(screen.queryByText('Invalid placement')).toBeInTheDocument();
   });
 
+  it('handles missing or null placement values without crashing', async () => {
+    vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
+      status: 'UNRESOLVED',
+      currentQuestionNumber: 2,
+      questions: [],
+      winnerTeamId: null,
+      standings: [
+        standing({ teamId: 'team-alpha', teamName: 'Alpha', score: 100, placement: undefined as unknown as number }),
+        standing({ teamId: 'team-beta', teamName: 'Beta', score: 100, placement: null as unknown as number }),
+      ],
+    }));
+
+    renderSuperOver();
+
+    expect(await screen.findByRole('heading', { name: /Super Over Unresolved/i })).toBeInTheDocument();
+    expect(screen.queryByText(/NaNth place/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/undefined/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Invalid placement')).not.toBeInTheDocument();
+  });
+
   it('does not render placement groups when the completed winner is missing from standings', async () => {
     vi.mocked(getTeamSuperOver).mockResolvedValue(superOver({
       status: 'COMPLETED',

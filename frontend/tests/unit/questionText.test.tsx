@@ -150,7 +150,7 @@ describe('QuestionText', () => {
     expect(container.textContent).toBe('\\(unmatched and \\[also unmatched');
   });
 
-  it('keeps escaped \\( and \\[ as literal text', () => {
+  it('keeps unmatched \\( delimiters as literal text (no closing delimiter)', () => {
     const { container } = render(
       <QuestionText text={'Cost is \\(5 and \\(5'} />,
     );

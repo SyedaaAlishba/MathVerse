@@ -1412,14 +1412,15 @@ public class SuperOverService {
             }
         }
 
-        // Ranking criteria for the remaining (non-winner) teams:
-        // 1. Higher Super Over score; 2. higher correct-answer count;
-        // 3. earlier accepted correct submission timestamp; 4. exact tie shares the position.
+        // Ranking criteria for the remaining (non-winner) teams, aligned with winner rules:
+        // 1. Higher correct-answer count; 2. earlier accepted correct submission timestamp;
+        // 3. exact tie shares the same placement.
+        // Score/pointsAwarded are preserved for display but NEVER override correct-answer
+        // ranking, so inconsistent points data cannot change placements.
         // The natural-order tie-breaker only stabilises sort order - it never splits a
-        // placement tie, so teams with identical score/correct-answers/timestamp share a rank.
+        // placement tie, so teams with identical correct-answers/timestamp share a rank.
         Comparator<UUID> rankComparator = Comparator
-                .comparing((UUID id) -> scores.getOrDefault(id, 0), Comparator.reverseOrder())
-                .thenComparing(id -> correctAnswers.getOrDefault(id, 0), Comparator.reverseOrder())
+                .comparing((UUID id) -> correctAnswers.getOrDefault(id, 0), Comparator.reverseOrder())
                 .thenComparing(id -> earliestCorrect.get(id), Comparator.nullsLast(Comparator.naturalOrder()));
         Comparator<UUID> sortComparator = rankComparator.thenComparing(Comparator.naturalOrder());
 
@@ -1428,6 +1429,9 @@ public class SuperOverService {
         // Defensive: ignore a winner id that is not a participant row (inconsistent data)
         // rather than inventing a team row or throwing.
         boolean winnerPresent = winnerId != null && teams.containsKey(winnerId);
+        // COMPLETED without a valid winner is inconsistent: preserve participant data and
+        // ordering, but do not fabricate a confirmed 1st-place placement.
+        boolean completedWithoutValidWinner = tieBreak.getStatus() == TieBreakStatus.COMPLETED && !winnerPresent;
         List<UUID> ranked = new ArrayList<>(teams.keySet());
         ranked.removeIf(id -> winnerPresent && id.equals(winnerId));
         ranked.sort(sortComparator);
@@ -1452,7 +1456,9 @@ public class SuperOverService {
                         id,
                         teams.get(id).getTeamName(),
                         scores.getOrDefault(id, 0),
-                        winnerPresent && id.equals(winnerId) ? 1 : placements.get(id)))
+                        completedWithoutValidWinner
+                                ? null
+                                : (winnerPresent && id.equals(winnerId) ? 1 : placements.get(id))))
                 .toList();
     }
 
