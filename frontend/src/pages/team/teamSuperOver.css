@@ -15,7 +15,9 @@
   isolation: isolate;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: clamp(0.85rem, 2.4vw, 2rem) clamp(1rem, 3.2vw, 2.75rem);
+  /* Height-aware vertical padding keeps short laptop viewports (768/720) from
+     spending ~64px of chrome before any content renders. */
+  padding: clamp(0.6rem, 2vh, 1.75rem) clamp(1rem, 3.2vw, 2.75rem);
   background:
     radial-gradient(ellipse at 12% 12%, rgba(var(--color-purple-700-rgb), 0.22), transparent 32rem),
     radial-gradient(ellipse at 88% 78%, rgba(var(--color-purple-500-rgb), 0.14), transparent 30rem),
@@ -38,6 +40,53 @@
 
 .team-super-over-content:not(.competition-content) {
   width: min(100%, 980px);
+}
+
+/* The finished result is the one state that needs the page width: the 980px
+   cap left ~470px of dead space on each side at 1920px and starved the
+   placement grid of horizontal room. When the viewport is taller than the
+   result, the block is also centred instead of leaving a dead band under the
+   action buttons — the shell still grows with its content, so this can never
+   clip or force a scrollbar. */
+.team-super-over-shell--result .team-super-over-content:not(.competition-content) {
+  width: min(100%, 1360px);
+  justify-content: center;
+}
+
+.team-super-over-shell--result {
+  align-items: center;
+}
+
+/*
+ * Sibling team pages declare `.team-room-content { min-height: calc(100svh - …) }`
+ * in their own stylesheets; those rules match this page too and were pushing
+ * the result shell past the viewport (measured: 1028.96px of content box in a
+ * 1024px viewport → a scrollbar on tablet). This page fills the shell through
+ * flex stretch instead, so it opts back out of the shared min-height.
+ */
+.team-super-over-shell .team-room-content {
+  min-height: 0;
+}
+
+/* The default 128×(natural) brand logo forced the result header to 88px; size
+   it like the other team portals do, but height-aware so short viewports keep
+   more room for the card. Scoped to this page only. */
+.team-super-over-shell .team-room-brand__logo-frame {
+  display: inline-flex;
+  width: clamp(60px, 7vw, 96px);
+  height: clamp(34px, 4.6vh, 52px);
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.team-super-over-shell .team-room-brand__logo-frame .brand-logo {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .team-super-over-intro {
@@ -353,11 +402,11 @@
   position: relative;
   display: grid;
   justify-items: center;
-  gap: clamp(0.65rem, 1.4vw, 1rem);
+  gap: clamp(0.5rem, 1.2vw, 0.9rem);
   overflow: hidden;
   border: 1px solid rgba(var(--color-lavender-rgb), 0.62);
   border-radius: clamp(18px, 2vw, 24px);
-  padding: clamp(1.25rem, 2.8vw, 1.95rem) clamp(1.25rem, 3vw, 2.25rem) clamp(1.5rem, 3.2vw, 2.35rem);
+  padding: clamp(1rem, 2.2vw, 1.6rem) clamp(1rem, 2.6vw, 2rem) clamp(1.15rem, 2.6vw, 1.9rem);
   background:
     radial-gradient(ellipse 68% 44% at 50% 0%, rgba(var(--color-lavender-rgb), 0.22), transparent 72%),
     radial-gradient(ellipse 72% 42% at 50% 100%, rgba(var(--color-purple-500-rgb), 0.26), transparent 72%),
@@ -401,8 +450,10 @@
 .team-super-over-result-card__trophy {
   position: relative;
   display: grid;
-  width: clamp(160px, 20vw, 220px);
-  height: clamp(128px, 16vw, 172px);
+  /* Width/height track the same 1.25 ratio and are capped by viewport height
+     as well as width, so the trophy stops consuming ~172px on 768/720 screens. */
+  width: clamp(105px, min(17.5vw, 22.5vh), 200px);
+  height: clamp(84px, min(14vw, 18vh), 160px);
   place-items: center;
   filter: drop-shadow(0 0 22px rgba(var(--color-accent-orange-rgb), 0.32));
 }
@@ -412,6 +463,17 @@
   height: 100%;
   overflow: visible;
   filter: drop-shadow(0 8px 18px rgba(var(--color-bg-rgb), 0.55));
+}
+
+/*
+ * The unresolved card carries two extra rows the completed card doesn't have
+ * (the status pill and the explanation line). Its cup is scaled down — never
+ * hidden — so the whole state still fits a 1366x768 / 1280x720 viewport.
+ * The 1.25 width:height ratio of the trophy box is preserved.
+ */
+.team-super-over-result-card--unresolved .team-super-over-result-card__trophy {
+  width: clamp(76px, min(13vw, 15vh), 150px);
+  height: clamp(61px, min(10.4vw, 12vh), 120px);
 }
 
 .team-super-over-result-winner {
@@ -432,15 +494,160 @@
 }
 
 .team-super-over-result-note {
-  max-width: 52ch;
+  /* 78ch keeps the unresolved explanation on a single line on desktop, so the
+     extra pill + note don't push that state past a 720px-tall viewport. */
+  max-width: 78ch;
   margin: 0;
   color: var(--mv-text-secondary);
   font-size: clamp(0.86rem, 1.4vw, 0.96rem);
   line-height: 1.5;
 }
 
+/* The result is the tallest state on this page; tighten only its own rhythm so
+   the awaiting-start / no-tie-break states keep their existing spacing. */
+.team-super-over-shell--result .team-super-over-intro {
+  margin-top: clamp(0.9rem, 3vh, 2.25rem);
+  margin-bottom: clamp(0.75rem, 2vh, 1.5rem);
+}
+
 .team-super-over-footer--result {
   justify-content: center;
+  margin-top: clamp(0.75rem, 2vh, 1.5rem);
+}
+
+/* -------------------------------------------------- dynamic placements */
+
+/*
+ * ROOT CAUSE of the collapsed placement column: the result card is a centred
+ * grid (`justify-items: center`), so a shrink-to-fit flex column here sized
+ * itself to its longest label — measured at ~125px inside a 980px card. The
+ * placements are now a full-width responsive grid whose column count adapts
+ * to both the available width and the number of teams (auto-fit), with a
+ * readable minimum cell width so groups can never squeeze into a sliver.
+ *
+ * The 10rem floor (160px) is what keeps a 4-team result 4-across on a 768px
+ * tablet: at 13rem the row only fits three columns and the last team wraps
+ * alone onto a second row. Narrower phones still collapse to one column
+ * because `min(100%, …)` lets the cell take the full row width.
+ */
+.team-super-over-placements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: clamp(0.5rem, 1.2vw, 0.9rem);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: clamp(0.75rem, 1.6vw, 1.25rem);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+
+.team-super-over-placement {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.3rem, 0.7vh, 0.5rem);
+  padding: clamp(0.7rem, 1.3vw, 1.05rem) clamp(0.6rem, 1.2vw, 0.95rem);
+  border: 1px solid rgba(var(--color-lavender-rgb), 0.28);
+  border-radius: clamp(12px, 1.4vw, 18px);
+  background:
+    linear-gradient(160deg, rgba(var(--color-purple-900-rgb), 0.46), rgba(var(--color-neutral-deep-rgb), 0.52));
+  box-shadow: inset 0 1px 0 rgba(var(--color-text-rgb), 0.12);
+}
+
+.team-super-over-placement--winner {
+  border-color: rgba(255, 213, 102, 0.6);
+  background:
+    linear-gradient(160deg, rgba(255, 196, 84, 0.18), rgba(var(--color-purple-900-rgb), 0.5));
+  box-shadow:
+    0 0 24px rgba(255, 196, 84, 0.16),
+    inset 0 1px 0 rgba(255, 240, 200, 0.24);
+}
+
+/*
+ * Rank medallion. Pure CSS (no artwork assets) so it stays correct for any
+ * number of teams and for tied placements; height is viewport-aware so short
+ * laptops keep the whole result above the fold.
+ */
+.team-super-over-placement__rank {
+  display: grid;
+  width: clamp(42px, 7vh, 64px);
+  height: clamp(42px, 7vh, 64px);
+  flex: 0 0 auto;
+  place-items: center;
+  border: 2px solid rgba(var(--color-lavender-rgb), 0.55);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(var(--color-text-rgb), 0.3), transparent 62%),
+    linear-gradient(150deg, rgba(var(--color-purple-500-rgb), 0.6), rgba(var(--color-purple-900-rgb), 0.85));
+  color: var(--mv-text-primary);
+  font-family: var(--mv-font-display);
+  font-size: clamp(0.8rem, 1.7vh, 1.05rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  box-shadow:
+    0 0 16px rgba(var(--color-purple-500-rgb), 0.32),
+    inset 0 1px 0 rgba(var(--color-text-rgb), 0.35);
+}
+
+.team-super-over-placement--winner .team-super-over-placement__rank,
+.team-super-over-placement--first .team-super-over-placement__rank {
+  border-color: rgba(255, 213, 102, 0.85);
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.55), transparent 62%),
+    linear-gradient(150deg, #ffeaa6, #f2ab2e 55%, #b76a11);
+  color: #3a2405;
+  box-shadow:
+    0 0 22px rgba(255, 200, 90, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.team-super-over-placement--second .team-super-over-placement__rank {
+  border-color: rgba(232, 236, 245, 0.8);
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.7), transparent 62%),
+    linear-gradient(150deg, #f4f7fd, #c3ccdb 55%, #8b95a9);
+  color: #1d2433;
+  box-shadow:
+    0 0 18px rgba(226, 232, 245, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.team-super-over-placement--third .team-super-over-placement__rank {
+  border-color: rgba(240, 168, 122, 0.8);
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 244, 232, 0.65), transparent 62%),
+    linear-gradient(150deg, #ffd9bd, #e0955c 55%, #9c5a26);
+  color: #35200f;
+  box-shadow:
+    0 0 18px rgba(224, 149, 92, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.team-super-over-placement__label {
+  margin: 0;
+  color: var(--mv-text-muted);
+  font-size: clamp(0.66rem, 1vw, 0.78rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.team-super-over-placement--winner .team-super-over-placement__label {
+  color: #ffd566;
+}
+
+.team-super-over-placement__team {
+  margin: 0;
+  color: var(--mv-text-primary);
+  font-size: clamp(0.95rem, 1.4vw, 1.125rem);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .team-super-over-result-actions {
@@ -491,6 +698,16 @@
 }
 
 @media (max-width: 560px) {
+  /*
+   * Phones: a single column of four placement cards pushes the page to
+   * ~1090px, so a 390×844 device scrolls. Two columns halves the stack
+   * (2 rows instead of 4) while each card still fits the medallion,
+   * the label and the team name at ~145px wide.
+   */
+  .team-super-over-placements {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .team-super-over-result-actions {
     width: 100%;
     flex-direction: column;

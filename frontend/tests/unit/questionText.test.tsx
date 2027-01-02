@@ -86,4 +86,91 @@ describe('QuestionText', () => {
     expect(container.querySelector('.katex')).not.toBeInTheDocument();
     expect(container.textContent).toBe('Cost is $5 and this $ is unmatched.');
   });
+
+  it('renders $...$ inline math (regression)', () => {
+    const { container } = render(
+      <QuestionText text="$x+1$" />,
+    );
+    const math = container.querySelector('.question-text__math--inline');
+    expect(math).toBeInTheDocument();
+    expect(math?.textContent).toContain('x');
+  });
+
+  it('renders \\(...\\) inline math', () => {
+    const { container } = render(
+      <QuestionText text={'\\(x,y,z\\)'} />,
+    );
+    const math = container.querySelector('.question-text__math--inline');
+    expect(math).toBeInTheDocument();
+    expect(math?.textContent).toContain('x');
+    expect(math?.textContent).toContain('y');
+    expect(math?.textContent).toContain('z');
+  });
+
+  it('renders \\(...\\] display math', () => {
+    const { container } = render(
+      <QuestionText text={'\\[x+y=z\\]'} />,
+    );
+    const math = container.querySelector('.question-text__math--display');
+    expect(math).toBeInTheDocument();
+    expect(math?.textContent).toContain('x+y=z');
+  });
+
+  it('renders mixed text and multiple math expressions with all delimiter types', () => {
+    const { container } = render(
+      <QuestionText text={'Before \\(a\\) middle.\n\\[c = \\frac{1}{2}\\] After $d$.'} />,
+    );
+
+    const inlineMath = container.querySelectorAll('.question-text__math--inline');
+    expect(inlineMath).toHaveLength(2);
+    const displayMath = container.querySelectorAll('.question-text__math--display');
+    expect(displayMath).toHaveLength(1);
+    expect(container.querySelector('.katex-display')).toBeInTheDocument();
+    expect(container.textContent).toContain('Before ');
+    expect(container.textContent).toContain(' middle');
+    expect(container.textContent).toContain(' After ');
+  });
+
+  it('falls back to raw text when \\(...\\) or \\[...\\] math is invalid', () => {
+    const text = '\\(\\notacommand{x}\\) and \\[\\notacommand{y}\\] end.';
+    const { container } = render(<QuestionText text={text} />);
+    const fallbacks = container.querySelectorAll('.question-text__fallback');
+    expect(fallbacks).toHaveLength(2);
+    expect(container.textContent).toContain('and');
+    expect(container.textContent).toContain(' end.');
+  });
+
+  it('keeps unmatched \\(...\\) and \\[...\\] delimiters as literal text', () => {
+    const text = '\\(unmatched and \\[also unmatched';
+    const segments = parseQuestionText(text);
+    expect(segments.some((s) => s.type === 'text')).toBe(true);
+
+    const { container } = render(<QuestionText text={text} />);
+    expect(container.querySelector('.katex')).not.toBeInTheDocument();
+    expect(container.textContent).toBe('\\(unmatched and \\[also unmatched');
+  });
+
+  it('keeps unmatched \\( delimiters as literal text (no closing delimiter)', () => {
+    const { container } = render(
+      <QuestionText text={'Cost is \\(5 and \\(5'} />,
+    );
+    expect(container.querySelector('.katex')).not.toBeInTheDocument();
+    expect(container.textContent).toBe('Cost is \\(5 and \\(5');
+  });
+
+  it('preserves existing $...$ and $$...$$ behavior (regression test)', () => {
+    const { container } = render(
+      <QuestionText text={'If $f(x)=2x^2-3x+1$, find $f(-2)$.\n\\(\\frac{x}{y}\\) and $$\\frac{a}{b}$$'} />,
+    );
+
+    const inlineMath = container.querySelectorAll('.question-text__math--inline');
+    expect(inlineMath).toHaveLength(3);
+    const displayMath = container.querySelectorAll('.question-text__math--display');
+    expect(displayMath).toHaveLength(1);
+    expect(container.querySelector('.katex-display')).toBeInTheDocument();
+    expect(container.textContent).toContain('If ');
+    expect(container.textContent).toContain('f(x)');
+    expect(container.textContent).toContain('\\frac{x}{y}');
+    expect(container.textContent).toContain('\\frac{a}{b}');
+  });
 });

@@ -441,9 +441,62 @@ export function TeamSuperOverPage() {
   const playable = (superOverStatus === 'ACTIVE' || superOverStatus === 'PAUSED') && participating;
   const timerValue = formatServerTime(countdownRemaining ?? (paused ? pausedSnapshot : null) ?? 0);
   const isCompleted = superOver.status === 'COMPLETED';
-  const winnerName = isCompleted && superOver.winnerTeamId
-    ? findStandingTeamName(superOver.standings, superOver.winnerTeamId)
+  const winnerTeamId = superOver.winnerTeamId ?? null;
+  const winnerStanding = winnerTeamId
+    ? superOver.standings.find((standing) => standing.teamId === winnerTeamId)
+    : undefined;
+  /** The winner is confirmed only when its team id actually resolves to a standing. */
+  const winnerIsConfirmed = Boolean(winnerStanding);
+
+  const winnerName = isCompleted && winnerIsConfirmed
+    ? (winnerStanding?.teamName ?? null)
     : null;
+
+  /** Team names at a given dynamic placement (ties share a position). */
+  const teamsAtPlacement = (placement: number): string[] =>
+    (superOver.standings ?? [])
+      .filter((standing) => standing.placement === placement)
+      .map((standing) => standing.teamName);
+
+  /** Winner's placement in the standings (defaults to 1 when not confirmed). */
+  const winnerPlacement = winnerIsConfirmed ? (winnerStanding?.placement ?? 1) : 1;
+
+  /** Placement values strictly after the confirmed winner, sorted ascending. */
+  const placementsAfterWinner = winnerIsConfirmed
+    ? uniquePlacements(superOver.standings).filter((placement) => placement > winnerPlacement)
+    : [];
+
+  /** All placement values for an unresolved Super Over, sorted ascending. */
+  const unresolvedPlacements =
+    superOverStatus === 'UNRESOLVED' ? uniquePlacements(superOver.standings) : [];
+
+  /**
+   * Renders one placement group (rank medallion + placement label + tied team
+   * names) as a single grid cell so the placements spread across the result
+   * card instead of collapsing into a narrow shrink-to-fit column. Returns
+   * null when the placement has no teams.
+   */
+  const renderPlacementGroup = (placement: number, keyPrefix: string): ReactNode => {
+    const teams = teamsAtPlacement(placement);
+    if (teams.length === 0) return null;
+    const ordinal = placementOrdinal(placement);
+    const tone = placement === 1
+      ? ' team-super-over-placement--first'
+      : placement === 2
+        ? ' team-super-over-placement--second'
+        : placement === 3
+          ? ' team-super-over-placement--third'
+          : '';
+    return (
+      <div className={`team-super-over-placement${tone}`} key={`${keyPrefix}-${placement}`}>
+        {ordinal && (
+          <span className="team-super-over-placement__rank" aria-hidden="true">{ordinal}</span>
+        )}
+        <h3 className="team-super-over-placement__label">{placementLabel(placement)}</h3>
+        <p className="team-super-over-placement__team">{teams.join(', ')}</p>
+      </div>
+    );
+  };
 
   return (
     <main className={`team-room-shell team-super-over-shell${ended ? ' team-super-over-shell--result' : ''}${playable ? ' competition-shell' : ''}`}>
@@ -707,6 +760,27 @@ export function TeamSuperOverPage() {
                 </p>
               </>
             )}
+
+            {/* Dynamic standings placements: the confirmed winner is rendered as the
+                 leading placement cell, followed by every placement after it (completed)
+                 or a read-only ranking grid (unresolved). Placement groups come from
+                 superOver.standings; teams sharing a placement are listed together. */}
+            {isCompleted && winnerIsConfirmed && winnerStanding ? (
+              <div className="team-super-over-placements">
+                <div className="team-super-over-placement team-super-over-placement--winner">
+                  <span className="team-super-over-placement__rank" aria-hidden="true">
+                    {placementOrdinal(winnerStanding.placement) ?? ''}
+                  </span>
+                  <h3 className="team-super-over-placement__label">Winner</h3>
+                  <p className="team-super-over-placement__team">{winnerStanding.teamName}</p>
+                </div>
+                {placementsAfterWinner.map((placement) => renderPlacementGroup(placement, 'placement'))}
+              </div>
+            ) : superOverStatus === 'UNRESOLVED' && unresolvedPlacements.length > 0 ? (
+              <div className="team-super-over-placements">
+                {unresolvedPlacements.map((placement) => renderPlacementGroup(placement, 'placement'))}
+              </div>
+            ) : null}
           </Card>
         ) : awaitingStart ? (
           <Card className="team-super-over-status-card" role="status">
@@ -930,7 +1004,42 @@ export function TeamSuperOverPage() {
   );
 }
 
-function findStandingTeamName(standings: SuperOverTeamView['standings'], winnerTeamId: string): string | null {
-  const entry = (standings ?? []).find((candidate) => candidate.teamId === winnerTeamId);
-  return entry ? entry.teamName : null;
+/** Short ordinal for a valid placement (e.g. `1st`, `2nd`, `11th`), or null. */
+function placementOrdinal(placement: number | null | undefined): string | null {
+  const n = Number(placement);
+  if (!Number.isFinite(n) || !Number.isInteger(n) || n < 1) return null;
+  const mod100 = n % 100;
+  const suffix =
+    mod100 >= 11 && mod100 <= 13
+      ? 'th'
+      : n % 10 === 1
+        ? 'st'
+        : n % 10 === 2
+          ? 'nd'
+          : n % 10 === 3
+            ? 'rd'
+            : 'th';
+  return `${n}${suffix}`;
+}
+
+function placementLabel(placement: number | null | undefined): string {
+  const n = Number(placement);
+  const ordinal = placementOrdinal(placement);
+  // Guard against invalid, non-positive, and non-integer placements so we never
+  // emit misleading labels such as `NaNth place` or `0th place`.
+  if (ordinal === null) {
+    return 'Invalid placement';
+  }
+  if (n === 1) return '1st place';
+  if (n === 2) return 'Runner-up';
+  if (n === 3) return 'Third place';
+  return `${ordinal} place`;
+}
+
+function uniquePlacements(standings: SuperOverTeamView['standings']): number[] {
+  return [...new Set(
+    (standings ?? [])
+      .map((standing) => standing.placement)
+      .filter((placement): placement is number => placement !== null && placement !== undefined),
+  )].sort((a, b) => Number(a) - Number(b));
 }

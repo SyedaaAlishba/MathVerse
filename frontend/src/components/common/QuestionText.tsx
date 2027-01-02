@@ -9,8 +9,11 @@ export type QuestionTextSegment =
 
 /**
  * Splits question content into plain-text and math segments.
- * Supported delimiters are inline `$...$` and display `$$...$$`.
- * Escaped dollar signs (`\$`) and unmatched delimiters remain plain text.
+ * Supported delimiters are:
+ *   Inline:  $...$  and  \(...\)
+ *   Display: $$...$$ and  \[...\]
+ * Escaped dollar signs (`\$`) and backslashes (`\\`) remain plain text.
+ * Unmatched delimiters remain plain text.
  */
 export function parseQuestionText(input: string): QuestionTextSegment[] {
   if (!input) return [];
@@ -27,18 +30,19 @@ export function parseQuestionText(input: string): QuestionTextSegment[] {
   while (index < input.length) {
     const char = input[index];
 
-    if (char === '\\' && input[index + 1] === '$') {
-      // Escaped dollar sign: keep scanning as plain text.
-      index += 2;
-      continue;
+    // Handle escaped characters: \$ and \\ remain literal text.
+    if (char === '\\') {
+      if (index + 1 < input.length) {
+        const next = input[index + 1];
+        if (next === '$' || next === '\\') {
+          index += 2;
+          continue;
+        }
+      }
     }
 
-    if (char !== '$') {
-      index += 1;
-      continue;
-    }
-
-    if (input[index + 1] === '$') {
+    // Check for $$...$$ display math (highest priority)
+    if (char === '$' && input[index + 1] === '$') {
       const close = findClosingDelimiter(input, index + 2, true);
       if (close !== -1) {
         pushText(index);
@@ -57,18 +61,63 @@ export function parseQuestionText(input: string): QuestionTextSegment[] {
       continue;
     }
 
-    const close = findClosingDelimiter(input, index + 1, false);
-    if (close !== -1) {
-      pushText(index);
-      const raw = input.slice(index, close + 1);
-      segments.push({
-        type: 'math',
-        value: input.slice(index + 1, close),
-        raw,
-        display: false,
-      });
-      index = close + 1;
-      textStart = index;
+    // Check for \(...\) inline math
+    if (char === '\\' && input[index + 1] === '(') {
+      const close = findClosingParenDelimiter(input, index + 2);
+      if (close !== -1) {
+        pushText(index);
+        segments.push({
+          type: 'math',
+          value: input.slice(index + 2, close),
+          raw: input.slice(index, close + 2),
+          display: false,
+        });
+        index = close + 2;
+        textStart = index;
+        continue;
+      }
+      // No matching \) delimiter: keep the opening marker as literal text.
+      index += 2;
+      continue;
+    }
+
+    // Check for \[...\] display math
+    if (char === '\\' && input[index + 1] === '[') {
+      const close = findClosingBracketDelimiter(input, index + 2);
+      if (close !== -1) {
+        pushText(index);
+        segments.push({
+          type: 'math',
+          value: input.slice(index + 2, close),
+          raw: input.slice(index, close + 2),
+          display: true,
+        });
+        index = close + 2;
+        textStart = index;
+        continue;
+      }
+      // No matching \] delimiter: keep the opening marker as literal text.
+      index += 2;
+      continue;
+    }
+
+    // Check for $...$ inline math
+    if (char === '$') {
+      const close = findClosingDelimiter(input, index + 1, false);
+      if (close !== -1) {
+        pushText(index);
+        const raw = input.slice(index, close + 1);
+        segments.push({
+          type: 'math',
+          value: input.slice(index + 1, close),
+          raw,
+          display: false,
+        });
+        index = close + 1;
+        textStart = index;
+        continue;
+      }
+      index += 1;
       continue;
     }
 
@@ -95,6 +144,24 @@ function findClosingDelimiter(input: string, from: number, display: boolean): nu
     } else {
       // A `$$` pair is not an inline closing delimiter.
       index += 1;
+    }
+  }
+  return -1;
+}
+
+function findClosingParenDelimiter(input: string, from: number): number {
+  for (let index = from; index < input.length - 1; index += 1) {
+    if (input[index] === '\\' && input[index + 1] === ')') {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function findClosingBracketDelimiter(input: string, from: number): number {
+  for (let index = from; index < input.length - 1; index += 1) {
+    if (input[index] === '\\' && input[index + 1] === ']') {
+      return index;
     }
   }
   return -1;

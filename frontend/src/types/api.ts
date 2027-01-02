@@ -764,6 +764,8 @@ export interface SuperOverStandingView {
   teamName: string;
   /** Isolated Super Over aggregate only (never normal-round points). */
   score: number;
+  /** Dynamic competition placement (1st, 2nd, 3rd, ...); ties share a position. Null when unavailable. */
+  placement: number | null;
 }
 
 export interface SuperOverAdminView {
